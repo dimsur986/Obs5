@@ -1,0 +1,2064 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>INTRA-OBS & PACU — Modern Clinical Workspace</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              850: '#0f2342',
+              900: '#0a1930',
+              950: '#061020'
+            },
+            medical: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+              800: '#1e3a8a',
+              900: '#172554'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    #signature-pad {
+      touch-action: none;
+    }
+
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #app-shell {
+        max-width: 100% !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding-bottom: 0 !important;
+      }
+      #print-report-area {
+        display: block !important;
+        border: 1px solid #cbd5e1 !important;
+        padding: 16px !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-200 min-h-screen flex justify-center">
+
+  <!-- Mobile-First Clinical Workspace Shell -->
+  <div id="app-shell" class="w-full max-w-md md:max-w-2xl bg-slate-50 dark:bg-navy-950 min-h-screen shadow-2xl border-x border-slate-200/80 dark:border-slate-800 flex flex-col relative pb-24">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/95 dark:bg-navy-900/95 backdrop-blur border-b border-slate-200/80 dark:border-slate-800 px-4 py-3 flex items-center justify-between no-print">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-800 to-navy-900 text-white font-extrabold text-sm flex items-center justify-center shadow-sm tracking-tight">
+          IO
+        </div>
+        <div>
+          <h1 class="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">INTRA-OBS & PACU</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Modern Clinical Workspace</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="toggleDarkMode()" title="Mode OK (Dark Mode)" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-amber-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <svg id="icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <svg id="icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        </button>
+        <button onclick="openModal('modal-alerts')" class="relative p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+          <span id="alert-badge" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Content Container -->
+    <main id="main-content" class="flex-1 px-4 pt-4 pb-6 space-y-4">
+      <!-- Content rendered via JS -->
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md md:max-w-2xl bg-white/95 dark:bg-navy-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-2 py-2 flex justify-around items-center z-30 no-print">
+      <button onclick="switchMainTab('beranda')" id="nav-beranda" class="nav-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-blue-700 dark:text-blue-400 font-semibold transition">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z"/><path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z"/></svg>
+        <span class="text-[11px]">Beranda</span>
+      </button>
+
+      <button onclick="switchMainTab('riwayat')" id="nav-riwayat" class="nav-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-slate-500 dark:text-slate-400 hover:text-blue-700 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[11px]">Riwayat</span>
+      </button>
+
+      <button onclick="switchMainTab('dokumen')" id="nav-dokumen" class="nav-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-slate-500 dark:text-slate-400 hover:text-blue-700 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        <span class="text-[11px]">Dokumen</span>
+      </button>
+
+      <button onclick="switchMainTab('profil')" id="nav-profil" class="nav-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-slate-500 dark:text-slate-400 hover:text-blue-700 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        <span class="text-[11px]">Profil</span>
+      </button>
+    </nav>
+
+    <!-- Toast Feedback -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 dark:bg-blue-600 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg transition-all no-print">
+      Tersimpan
+    </div>
+
+    <!-- MODAL: Clinical Alerts -->
+    <div id="modal-alerts" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 no-print">
+      <div class="bg-white dark:bg-navy-900 w-full max-w-md rounded-2xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-base flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+            Notifikasi & Peringatan Klinis
+          </h3>
+          <button onclick="closeModal('modal-alerts')" class="text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
+        </div>
+        <div id="alert-list" class="space-y-2.5 max-h-72 overflow-y-auto text-xs"></div>
+        <button onclick="closeModal('modal-alerts')" class="w-full py-2.5 rounded-xl bg-blue-700 text-white font-semibold text-sm">Tutup</button>
+      </div>
+    </div>
+
+    <!-- MODAL: Digital Signature -->
+    <div id="modal-signature" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 no-print">
+      <div class="bg-white dark:bg-navy-900 w-full max-w-md rounded-2xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-base">Tanda Tangan Digital</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Penata / Dokter Anestesi Penanggung Jawab</p>
+          </div>
+          <button onclick="closeModal('modal-signature')" class="text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
+        </div>
+        <div class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 overflow-hidden">
+          <canvas id="signature-pad" width="360" height="160" class="w-full h-40 cursor-crosshair"></canvas>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="clearSignaturePad()" class="py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800">Hapus</button>
+          <button onclick="saveSignaturePad()" class="py-2.5 rounded-xl bg-blue-700 text-white font-semibold text-sm hover:bg-blue-800">Simpan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Quick Meds / Fluids / Events / Master Data -->
+    <div id="modal-quick-entry" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 no-print">
+      <div class="bg-white dark:bg-navy-900 w-full max-w-md rounded-2xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <h3 id="quick-modal-title" class="font-bold text-base">Input Data</h3>
+          <button onclick="closeModal('modal-quick-entry')" class="text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
+        </div>
+        <div id="quick-modal-body" class="space-y-3"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. STATE, MASTER DATA & CLINICAL SEED DATA
+    // ==========================================
+    const STORAGE_KEY = 'intra_obs_pacu_v2';
+
+    const defaultState = {
+      activeTab: 'beranda',
+      activeStep: 1,
+      monitoringSubTab: 'realtime',
+      historyFilter: 'semua',
+      darkMode: false,
+      notifications: true,
+      finalized: false,
+      finalizedAt: null,
+      audit: [],
+      signatureDataUrl: null,
+      signatureTimestamp: null,
+      master: {
+        patients: [
+          {
+            id: 'pt-1',
+            name: 'Ny. Siti Aminah',
+            rm: '12345678',
+            age: '46 Th / 58 kg',
+            asaClass: 'ASA II',
+            allergies: 'Tidak ada riwayat alergi obat'
+          },
+          {
+            id: 'pt-2',
+            name: 'Tn. Hendra Wijaya',
+            rm: '12345679',
+            age: '52 Th / 70 kg',
+            asaClass: 'ASA II',
+            allergies: 'Alergi Cefotaxime (ruam)'
+          },
+          {
+            id: 'pt-3',
+            name: 'Ny. Ratna Sari',
+            rm: '12345680',
+            age: '31 Th / 62 kg',
+            asaClass: 'ASA I',
+            allergies: 'Tidak ada riwayat alergi obat'
+          }
+        ],
+        doctors: [
+          { id: 'dr-1', name: 'dr. Budi Santoso, Sp.B', role: 'Dokter Bedah (Sp.B)', sip: 'SIP.503/011/B' },
+          { id: 'dr-2', name: 'dr. Rina Dewi, Sp.An', role: 'Dokter Anestesi (Sp.An)', sip: 'SIP.503/024/AN' },
+          { id: 'dr-3', name: 'dr. Andi Pratama, Sp.OG', role: 'Dokter Obsgyn (Sp.OG)', sip: 'SIP.503/039/OG' }
+        ],
+        nurses: [
+          { id: 'ns-1', name: 'Ns. Pratama, S.Kep', role: 'Perawat Anestesi', sip: 'SIPP.001/OK' },
+          { id: 'ns-2', name: 'Ns. Ayu Lestari, S.Kep', role: 'Perawat Sirkuler OK', sip: 'SIPP.002/OK' },
+          { id: 'ns-3', name: 'Ns. Dedi Kurniawan, AMK', role: 'Perawat PACU', sip: 'SIPP.003/PACU' }
+        ],
+        admins: [
+          { id: 'adm-1', name: 'Bagas Nugroho, S.Kom', role: 'Admin Sistem & Rekam Medis', username: 'admin.ok' },
+          { id: 'adm-2', name: 'Nadia Putri, A.Md.RMIK', role: 'Koordinator Unit Kamar Bedah', username: 'koor.ok' }
+        ]
+      },
+      patient: {
+        name: 'Ny. Siti Aminah',
+        rm: '12345678',
+        age: '46 Th / 58 kg',
+        status: 'Dalam Operasi',
+        date: '2025-04-24',
+        procedure: 'Laparatomi',
+        surgeon: 'dr. Budi Santoso, Sp.B',
+        anesthetist: 'dr. Rina Dewi, Sp.An',
+        nurseAnesthetist: 'Ns. Pratama, S.Kep',
+        asaClass: 'ASA II',
+        anesthesiaType: 'General Anesthesia (ETT #7.0)',
+        allergies: 'Tidak ada riwayat alergi obat',
+        checklist: {
+          signIn: true,
+          timeOut: true,
+          signOut: false
+        }
+      },
+      vitals: [
+        { id: 1, time: '09:00', hr: 76, sys: 122, dia: 78, spo2: 99, etco2: 36, temp: 36.6 },
+        { id: 2, time: '09:15', hr: 68, sys: 108, dia: 70, spo2: 99, etco2: 35, temp: 36.5 },
+        { id: 3, time: '09:30', hr: 72, sys: 115, dia: 74, spo2: 99, etco2: 35, temp: 36.5 },
+        { id: 4, time: '09:45', hr: 72, sys: 118, dia: 76, spo2: 99, etco2: 35, temp: 36.4 }
+      ],
+      medsAndFluids: [
+        { id: 1, category: 'obat', time: '09:02', name: 'Fentanyl', dose: '100 mcg IV' },
+        { id: 2, category: 'obat', time: '09:05', name: 'Propofol', dose: '100 mg IV' },
+        { id: 3, category: 'obat', time: '09:06', name: 'Rocuronium', dose: '35 mg IV' },
+        { id: 4, category: 'cairan', time: '09:22', name: 'NaCl 0.9%', dose: '500 ml IV' },
+        { id: 5, category: 'obat', time: '09:32', name: 'Propofol (Maintenance)', dose: '50 mg' }
+      ],
+      events: [
+        { id: 1, time: '09:10', title: 'Bradikardi', severity: 'warning', action: 'Observasi ketat, stimulasi bedah dihentikan sementara; HR membaik ke 72 bpm' },
+        { id: 2, time: '09:20', title: 'Hipotensi', severity: 'danger', action: 'Loading NaCl 500 ml IV + posisi head-down ringan; TD stabil 118/76 mmHg' }
+      ],
+      pacu: {
+        sbar: {
+          situation: 'Pasien Ny. Siti Aminah (RM 12345678) pasca Laparatomi dengan General Anesthesia ETT, ekstubasi sadar penuh, hemodinamik stabil di PACU.',
+          background: 'Status fisik ASA II, tidak ada alergi obat. Intraoperatif sempat terjadi bradikardi (09:10) dan hipotensi ringan (09:20), teratasi dengan loading NaCl 500 ml.',
+          assessment: 'TD 118/76 mmHg, Nadi 72 bpm, SpO₂ 99% dengan O₂ nasal kanul 3 L/mnt, nyeri terkontrol (NRS 2/10), perdarahan minimal.',
+          recommendation: 'Monitor tanda vital tiap 15 menit selama 1 jam di PACU, lanjutkan analgetik sesuai instruksi DPJP Anestesi, pindah ruang rawat bila Aldrete ≥ 9.'
+        },
+        aldrete: {
+          activity: 2,
+          respiration: 2,
+          circulation: 2,
+          consciousness: 2,
+          oxygenation: 1
+        }
+      }
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          const merged = Object.assign(JSON.parse(JSON.stringify(defaultState)), parsed);
+          merged.master = Object.assign(JSON.parse(JSON.stringify(defaultState.master)), parsed.master || {});
+          return merged;
+        }
+      } catch (e) {
+        console.warn('Gagal memuat localStorage:', e);
+      }
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
+    function saveState(silent = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (!silent) showToast('Data tersimpan secara lokal');
+      } catch (e) {
+        console.warn('Gagal menyimpan localStorage:', e);
+        showToast('GAGAL menyimpan: penyimpanan perangkat penuh/diblokir');
+      }
+    }
+
+    function parseLocaleNumber(val) {
+      if (val === null || val === undefined) return NaN;
+      const cleaned = String(val).trim().replace(',', '.');
+      return parseFloat(cleaned);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, Math.max(2200, msg.length * 55));
+    }
+
+    // ==========================================
+    // 2. HELPERS, AUDIT & MASTER DATA ACTIONS
+    // ==========================================
+    let lastViewKey = null;
+
+    function esc(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function toMin(t) {
+      const [h, m] = String(t || '0:0').split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
+    }
+
+    function tkey(x) {
+      return (x.day || 0) * 1440 + toMin(x.time);
+    }
+
+    function inferDay(time) {
+      const all = [...state.vitals, ...state.medsAndFluids, ...state.events];
+      if (!all.length) return 0;
+      const maxK = Math.max(...all.map(tkey));
+      let day = Math.floor(maxK / 1440);
+      if (maxK - (day * 1440 + toMin(time)) > 720) day++;
+      return day;
+    }
+
+    function logAudit(action) {
+      state.audit = state.audit || [];
+      state.audit.push({ at: new Date().toLocaleString('id-ID'), action, by: state.patient.anesthetist });
+    }
+
+    function applyMasterPatient(patientId) {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      const found = state.master.patients.find(p => p.id === patientId);
+      if (!found) return;
+      state.patient.name = found.name;
+      state.patient.rm = found.rm;
+      state.patient.age = found.age;
+      if (found.asaClass) state.patient.asaClass = found.asaClass;
+      if (found.allergies) state.patient.allergies = found.allergies;
+      logAudit(`Pilih pasien master: ${found.name} (RM ${found.rm})`);
+      saveState();
+      lastViewKey = null;
+      render();
+    }
+
+    function applyMasterStaff(field, staffName) {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      if (!staffName) return;
+      state.patient[field] = staffName;
+      logAudit(`Update ${field}: ${staffName}`);
+      saveState(true);
+      render();
+    }
+
+    function openAddMasterModal(type = 'patients') {
+      document.getElementById('quick-modal-title').textContent = 'Tambah Master Data';
+      const body = document.getElementById('quick-modal-body');
+
+      function renderFormByType(t) {
+        if (t === 'patients') {
+          return `
+            <div>
+              <label class="block font-semibold mb-1">Nama Pasien</label>
+              <input id="m-pt-name" type="text" placeholder="Contoh: Ny. Dina Marlina" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold mb-1">No. RM</label>
+                <input id="m-pt-rm" type="text" inputmode="numeric" placeholder="12345681" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Usia / BB</label>
+                <input id="m-pt-age" type="text" placeholder="38 Th / 55 kg" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold mb-1">Kelas ASA</label>
+                <select id="m-pt-asa" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-semibold">
+                  ${['ASA I', 'ASA II', 'ASA III', 'ASA IV', 'ASA V'].map(a => `<option value="${a}">${a}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Riwayat Alergi</label>
+                <input id="m-pt-allergy" type="text" placeholder="Tidak ada riwayat alergi obat" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+              </div>
+            </div>
+            <label class="flex items-center gap-2 pt-1 text-[11px] font-semibold text-blue-700 dark:text-blue-400">
+              <input id="m-pt-use" type="checkbox" checked class="rounded text-blue-600" />
+              <span>Langsung jadikan pasien aktif pada kasus ini</span>
+            </label>
+            <button onclick="saveMasterItem('patients')" class="w-full py-2.5 rounded-xl bg-blue-700 text-white font-semibold text-sm">+ Simpan Pasien</button>
+          `;
+        }
+
+        if (t === 'doctors' || t === 'nurses') {
+          const isDoc = t === 'doctors';
+          return `
+            <div>
+              <label class="block font-semibold mb-1">Nama Lengkap ${isDoc ? 'Dokter' : 'Perawat'}</label>
+              <input id="m-st-name" type="text" placeholder="${isDoc ? 'Contoh: dr. Siti Rahma, Sp.An' : 'Contoh: Ns. Budianto, S.Kep'}" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold mb-1">Peran / Spesialisasi</label>
+                <input id="m-st-role" type="text" value="${isDoc ? 'Dokter Anestesi' : 'Perawat Anestesi / OK'}" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">No. SIP / SIPP</label>
+                <input id="m-st-sip" type="text" placeholder="SIP.503/099" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+              </div>
+            </div>
+            <label class="flex items-center gap-2 pt-1 text-[11px] font-semibold text-blue-700 dark:text-blue-400">
+              <input id="m-st-use" type="checkbox" checked class="rounded text-blue-600" />
+              <span>Langsung pasang sebagai petugas aktif saat ini</span>
+            </label>
+            <button onclick="saveMasterItem('${t}')" class="w-full py-2.5 rounded-xl bg-blue-700 text-white font-semibold text-sm">+ Simpan ${isDoc ? 'Dokter' : 'Perawat'}</button>
+          `;
+        }
+
+        return `
+          <div>
+            <label class="block font-semibold mb-1">Nama Admin</label>
+            <input id="m-ad-name" type="text" placeholder="Contoh: Rina Wulandari, S.Kom" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold mb-1">Jabatan / Peran</label>
+              <input id="m-ad-role" type="text" value="Admin Sistem & Rekam Medis" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Username / Kode</label>
+              <input id="m-ad-user" type="text" placeholder="admin.pacu" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+            </div>
+          </div>
+          <button onclick="saveMasterItem('admins')" class="w-full py-2.5 rounded-xl bg-blue-700 text-white font-semibold text-sm">+ Simpan Admin</button>
+        `;
+      }
+
+      body.innerHTML = `
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="block font-semibold mb-1">Jenis Master Data</label>
+            <select id="m-type-select" onchange="document.getElementById('m-dynamic-fields').innerHTML = renderMasterFormInner(this.value)" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-semibold">
+              <option value="patients" ${type === 'patients' ? 'selected' : ''}>Pasien</option>
+              <option value="doctors" ${type === 'doctors' ? 'selected' : ''}>Dokter</option>
+              <option value="nurses" ${type === 'nurses' ? 'selected' : ''}>Perawat</option>
+              <option value="admins" ${type === 'admins' ? 'selected' : ''}>Admin</option>
+            </select>
+          </div>
+          <div id="m-dynamic-fields" class="space-y-3">${renderFormByType(type)}</div>
+        </div>
+      `;
+      window.renderMasterFormInner = renderFormByType;
+      openModal('modal-quick-entry');
+    }
+
+    function saveMasterItem(type) {
+      if (type === 'patients') {
+        const name = document.getElementById('m-pt-name').value.trim();
+        const rm = document.getElementById('m-pt-rm').value.trim();
+        const age = document.getElementById('m-pt-age').value.trim() || '-';
+        const asaClass = document.getElementById('m-pt-asa').value;
+        const allergies = document.getElementById('m-pt-allergy').value.trim() || 'Tidak ada riwayat alergi obat';
+        const useNow = document.getElementById('m-pt-use')?.checked;
+        if (!name || !rm) return showToast('Isi nama pasien dan No. RM');
+
+        const item = { id: 'pt-' + Date.now(), name, rm, age, asaClass, allergies };
+        state.master.patients.unshift(item);
+        if (useNow && !state.finalized) {
+          state.patient.name = name;
+          state.patient.rm = rm;
+          state.patient.age = age;
+          state.patient.asaClass = asaClass;
+          state.patient.allergies = allergies;
+        }
+        logAudit(`Tambah pasien master: ${name} (RM ${rm})`);
+      } else if (type === 'doctors' || type === 'nurses') {
+        const name = document.getElementById('m-st-name').value.trim();
+        const role = document.getElementById('m-st-role').value.trim() || (type === 'doctors' ? 'Dokter' : 'Perawat');
+        const sip = document.getElementById('m-st-sip').value.trim() || '-';
+        const useNow = document.getElementById('m-st-use')?.checked;
+        if (!name) return showToast('Isi nama petugas terlebih dahulu');
+
+        const item = { id: (type === 'doctors' ? 'dr-' : 'ns-') + Date.now(), name, role, sip };
+        state.master[type].unshift(item);
+        if (useNow && !state.finalized) {
+          if (type === 'nurses') {
+            state.patient.nurseAnesthetist = name;
+          } else if (/bedah|sp\.b|sp\.og|sp\.ot|sp\.u/i.test(role)) {
+            state.patient.surgeon = name;
+          } else {
+            state.patient.anesthetist = name;
+          }
+        }
+        logAudit(`Tambah ${type === 'doctors' ? 'dokter' : 'perawat'} master: ${name}`);
+      } else if (type === 'admins') {
+        const name = document.getElementById('m-ad-name').value.trim();
+        const role = document.getElementById('m-ad-role').value.trim() || 'Admin';
+        const username = document.getElementById('m-ad-user').value.trim() || 'admin';
+        if (!name) return showToast('Isi nama admin terlebih dahulu');
+
+        state.master.admins.unshift({ id: 'adm-' + Date.now(), name, role, username });
+        logAudit(`Tambah admin master: ${name}`);
+      }
+
+      saveState();
+      closeModal('modal-quick-entry');
+      lastViewKey = null;
+      render();
+      showToast('Data master tersimpan');
+    }
+
+    function deleteMasterItem(type, id) {
+      if (!confirm('Hapus data ini dari daftar master?')) return;
+      state.master[type] = state.master[type].filter(item => item.id !== id);
+      logAudit(`Hapus master ${type}`);
+      saveState();
+      render();
+    }
+
+    function deleteMed(id) {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      if (!confirm('Hapus catatan ini?')) return;
+      const m = state.medsAndFluids.find(x => x.id === id);
+      state.medsAndFluids = state.medsAndFluids.filter(x => x.id !== id);
+      logAudit('Hapus ' + (m ? m.name : 'obat/cairan'));
+      saveState(); render();
+    }
+
+    function deleteEvent(id) {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      if (!confirm('Hapus kejadian ini?')) return;
+      const e = state.events.find(x => x.id === id);
+      state.events = state.events.filter(x => x.id !== id);
+      logAudit('Hapus kejadian ' + (e ? e.title : ''));
+      saveState(); render();
+    }
+
+    function commitCurrentStep() {
+      if (state.finalized) return;
+      const g = id => document.getElementById(id), p = state.patient;
+      if (g('inp-name')) {
+        p.name = g('inp-name').value.trim() || p.name;
+        p.rm = g('inp-rm').value.trim() || p.rm;
+        p.date = g('inp-date').value;
+        p.age = g('inp-age').value.trim();
+        p.procedure = g('inp-proc').value.trim();
+        p.surgeon = g('inp-surgeon').value.trim();
+        p.anesthetist = g('inp-anesthetist').value.trim();
+        if (g('inp-nurse')) p.nurseAnesthetist = g('inp-nurse').value.trim();
+      }
+      if (g('inp-asa')) {
+        p.asaClass = g('inp-asa').value;
+        p.status = g('inp-status').value;
+        p.anesthesiaType = g('inp-anes-type').value.trim();
+        p.allergies = g('inp-allergies').value.trim();
+      }
+      if (g('sbar-situation')) {
+        ['situation', 'background', 'assessment', 'recommendation'].forEach(k => {
+          state.pacu.sbar[k] = g('sbar-' + k).value.trim();
+        });
+      }
+      saveState(true);
+    }
+
+    // ==========================================
+    // 3. THEME & NAVIGATION
+    // ==========================================
+    function applyTheme() {
+      const html = document.documentElement;
+      const moon = document.getElementById('icon-moon');
+      const sun = document.getElementById('icon-sun');
+      if (state.darkMode) {
+        html.classList.add('dark');
+        moon.classList.add('hidden');
+        sun.classList.remove('hidden');
+      } else {
+        html.classList.remove('dark');
+        moon.classList.remove('hidden');
+        sun.classList.add('hidden');
+      }
+    }
+
+    function toggleDarkMode() {
+      state.darkMode = !state.darkMode;
+      applyTheme();
+      saveState(true);
+      render();
+    }
+
+    function switchMainTab(tab) {
+      commitCurrentStep();
+      state.activeTab = tab;
+      saveState(true);
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goToStep(step) {
+      commitCurrentStep();
+      state.activeTab = 'beranda';
+      state.activeStep = step;
+      saveState(true);
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateNavHighlight() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-blue-700', 'dark:text-blue-400', 'font-semibold');
+        btn.classList.add('text-slate-500', 'dark:text-slate-400');
+      });
+      const activeBtn = document.getElementById(`nav-${state.activeTab}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-500', 'dark:text-slate-400');
+        activeBtn.classList.add('text-blue-700', 'dark:text-blue-400', 'font-semibold');
+      }
+    }
+
+    // ==========================================
+    // 4. CLINICAL CALCULATIONS & ALERTS
+    // ==========================================
+    function getLatestVital() {
+      if (!state.vitals.length) return { time: '--:--', hr: 0, sys: 0, dia: 0, spo2: 0, etco2: 0, temp: 36.5 };
+      return state.vitals[state.vitals.length - 1];
+    }
+
+    function getAldreteTotal() {
+      const a = state.pacu.aldrete;
+      return Number(a.activity) + Number(a.respiration) + Number(a.circulation) + Number(a.consciousness) + Number(a.oxygenation);
+    }
+
+    function getClinicalAlerts() {
+      const alerts = [];
+      const latest = getLatestVital();
+      if (latest.sys < 90) alerts.push({ level: 'danger', title: 'Hipotensi Terdeteksi', desc: `TD terakhir ${latest.sys}/${latest.dia} mmHg (< 90 mmHg). Evaluasi cairan/vasopresor.` });
+      const lastTemp = [...state.vitals].reverse().find(v => typeof v.temp === 'number');
+      if (latest.hr > 120) alerts.push({ level: 'warning', title: 'Takikardi Terdeteksi', desc: `Nadi terakhir ${latest.hr} bpm (> 120 bpm). Evaluasi nyeri, volume, kedalaman anestesi.` });
+      if (latest.sys > 180) alerts.push({ level: 'warning', title: 'Hipertensi Terdeteksi', desc: `TD terakhir ${latest.sys}/${latest.dia} mmHg (> 180 mmHg).` });
+      if (lastTemp && lastTemp.temp < 35.5) alerts.push({ level: 'warning', title: 'Hipotermia', desc: `Suhu terakhir ${lastTemp.temp} °C (< 35,5 °C). Pertimbangkan penghangat aktif.` });
+      if (lastTemp && lastTemp.temp > 38) alerts.push({ level: 'warning', title: 'Hipertermia', desc: `Suhu terakhir ${lastTemp.temp} °C (> 38 °C). Evaluasi penyebab.` });
+      if (latest.hr < 55) alerts.push({ level: 'warning', title: 'Bradikardi Terdeteksi', desc: `Nadi terakhir ${latest.hr} bpm (< 55 bpm). Periksa tonus vagal & oksigenasi.` });
+      if (latest.spo2 < 94) alerts.push({ level: 'danger', title: 'Desaturasi Oksigen', desc: `SpO₂ terakhir ${latest.spo2}% (< 94%). Cek jalan napas & FiO₂.` });
+      if (latest.etco2 > 45 || latest.etco2 < 30) alerts.push({ level: 'warning', title: 'EtCO₂ Di Luar Rentang Normal', desc: `EtCO₂ terakhir ${latest.etco2} mmHg (Target normal: 35–45 mmHg).` });
+      if (!state.patient.checklist.signOut) alerts.push({ level: 'info', title: 'WHO Sign Out Belum Dicentang', desc: 'Lengkapi tahap Sign Out sebelum memfinalisasi laporan operasi.' });
+      if (!state.signatureDataUrl) alerts.push({ level: 'info', title: 'Tanda Tangan Digital Belum Ada', desc: 'Tambahkan tanda tangan digital pada tahap Review & Dokumen.' });
+      return alerts;
+    }
+
+    function getCompletenessStatus() {
+      const missing = [];
+      if (!state.patient.name || !state.patient.rm) missing.push('Identitas Pasien / No. RM');
+      if (state.vitals.length === 0) missing.push('Data Monitoring Vital Sign');
+      if (!state.pacu.sbar.situation || !state.pacu.sbar.recommendation) missing.push('Catatan Handover SBAR');
+      if (!state.patient.checklist.signOut) missing.push('WHO Sign Out');
+      if (!state.signatureDataUrl) missing.push('Tanda Tangan Digital');
+      return {
+        complete: missing.length === 0,
+        missing
+      };
+    }
+
+    // ==========================================
+    // 5. UI COMPONENTS RENDERERS
+    // ==========================================
+    function renderPatientBanner() {
+      const p = state.patient;
+      return `
+        <div class="bg-white dark:bg-navy-900 rounded-2xl p-3.5 shadow-sm border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
+            </div>
+            <div>
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Pasien Aktif</span>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-tight">${esc(p.name)}</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">No. RM: ${esc(p.rm)} • ${esc(p.procedure)}</p>
+              <p class="text-[11px] font-semibold mt-0.5 ${/^tidak/i.test(p.allergies || '') ? 'text-slate-400' : 'text-rose-600 dark:text-rose-400'}">Alergi: ${esc(p.allergies)}</p>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${state.finalized ? 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300'}">
+            ${state.finalized ? 'Final' : p.status}
+          </span>
+        </div>
+      `;
+    }
+
+    function renderStepper() {
+      const steps = [
+        { num: 1, label: 'Identitas' },
+        { num: 2, label: 'Anestesi' },
+        { num: 3, label: 'Monitoring' },
+        { num: 4, label: 'PACU' },
+        { num: 5, label: 'Review' }
+      ];
+
+      return `
+        <div class="no-print bg-white dark:bg-navy-900 rounded-2xl px-3 py-3 shadow-sm border border-slate-200/80 dark:border-slate-800 mb-4">
+          <div class="flex items-center justify-between relative">
+            <div class="absolute top-3.5 left-6 right-6 h-0.5 bg-slate-200 dark:bg-slate-800 z-0"></div>
+            ${steps.map(s => {
+              const isActive = state.activeStep === s.num;
+              const isDone = state.activeStep > s.num || state.finalized;
+              let circleClass = 'bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-300 dark:border-slate-700';
+              if (isActive) circleClass = 'bg-blue-700 text-white border-blue-700 ring-4 ring-blue-100 dark:ring-blue-900/50';
+              else if (isDone) circleClass = 'bg-blue-600 text-white border-blue-600';
+
+              return `
+                <button onclick="goToStep(${s.num})" class="relative z-10 flex flex-col items-center gap-1 group focus:outline-none">
+                  <div class="w-7 h-7 rounded-full border text-xs font-bold flex items-center justify-center transition ${circleClass}">
+                    ${isDone && !isActive ? '✓' : s.num}
+                  </div>
+                  <span class="text-[10px] font-semibold ${isActive ? 'text-blue-700 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}">${s.label}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // ------------------------------------------
+    // STEP 1: IDENTITAS PASIEN, DOKTER & PERAWAT
+    // ------------------------------------------
+    function renderStepIdentitas() {
+      const p = state.patient;
+      return `
+        ${renderPatientBanner()}
+        ${renderStepper()}
+
+        <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+            <div class="flex items-center gap-2">
+              <button onclick="switchMainTab('beranda')" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <svg class="w-5 h-5 text-slate-600 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              </button>
+              <div>
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white">Identitas & Sign In</h3>
+                <p class="text-[11px] text-slate-500">Pilih dari master data atau input manual pasien & tim</p>
+              </div>
+            </div>
+            <button onclick="openAddMasterModal('patients')" class="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[11px] font-bold border border-blue-200 dark:border-blue-900">
+              + Master Data
+            </button>
+          </div>
+
+          <!-- Pilih Cepat Pasien dari Master -->
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 p-3 space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+              <label for="sel-master-patient" class="font-bold text-slate-700 dark:text-slate-200">Pilih Pasien Tersimpan</label>
+              <span class="text-[10px] text-slate-400">${state.master.patients.length} pasien</span>
+            </div>
+            <select id="sel-master-patient" onchange="applyMasterPatient(this.value)" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-navy-900 px-3 py-2 font-semibold outline-none">
+              <option value="">-- Pilih pasien dari daftar master --</option>
+              ${state.master.patients.map(pt => `<option value="${pt.id}" ${pt.rm === p.rm ? 'selected' : ''}>${esc(pt.name)} (RM: ${esc(pt.rm)} • ${esc(pt.age)})</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Pasien</label>
+              <input id="inp-name" type="text" value="${esc(p.name)}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium focus:ring-2 focus:ring-blue-600 outline-none" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">No. Rekam Medis (RM)</label>
+              <input id="inp-rm" type="text" inputmode="numeric" value="${esc(p.rm)}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium focus:ring-2 focus:ring-blue-600 outline-none" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Tanggal Operasi</label>
+              <input id="inp-date" type="date" value="${esc(p.date)}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium focus:ring-2 focus:ring-blue-600 outline-none" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Usia / Berat Badan</label>
+              <input id="inp-age" type="text" value="${esc(p.age)}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium focus:ring-2 focus:ring-blue-600 outline-none" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Jenis Operasi / Tindakan</label>
+              <input id="inp-proc" type="text" value="${esc(p.procedure)}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium focus:ring-2 focus:ring-blue-600 outline-none" />
+            </div>
+
+            <!-- Dokter Bedah -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="font-semibold text-slate-600 dark:text-slate-300">Dokter Bedah (DPJP)</label>
+                <select onchange="applyMasterStaff('surgeon', this.value)" ${state.finalized ? 'disabled' : ''} class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-navy-900 px-1.5 py-0.5 text-[10px]">
+                  <option value="">Pilih dokter...</option>
+                  ${state.master.doctors.map(d => `<option value="${esc(d.name)}" ${d.name === p.surgeon ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}
+                </select>
+              </div>
+              <input id="inp-surgeon" type="text" value="${esc(p.surgeon)}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium focus:ring-2 focus:ring-blue-600 outline-none" />
+            </div>
+
+            <!-- Dokter Anestesi -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="font-semibold text-slate-600 dark:text-slate-300">Dokter Anestesi (DPJP)</label>
+                <select onchange="applyMasterStaff('anesthetist', this.value)" ${state.finalized ? 'disabled' : ''} class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-navy-900 px-1.5 py-0.5 text-[10px]">
+                  <option value="">Pilih dokter...</option>
+                  ${state.master.doctors.map(d => `<option value="${esc(d.name)}" ${d.name === p.anesthetist ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}
+                </select>
+              </div>
+              <input id="inp-anesthetist" type="text" value="${esc(p.anesthetist)}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium focus:ring-2 focus:ring-blue-600 outline-none" />
+            </div>
+
+            <!-- Perawat / Penata Anestesi -->
+            <div class="sm:col-span-2">
+              <div class="flex items-center justify-between mb-1">
+                <label class="font-semibold text-slate-600 dark:text-slate-300">Perawat / Penata Anestesi</label>
+                <select onchange="applyMasterStaff('nurseAnesthetist', this.value)" ${state.finalized ? 'disabled' : ''} class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-navy-900 px-2 py-0.5 text-[10px]">
+                  <option value="">Pilih perawat...</option>
+                  ${state.master.nurses.map(n => `<option value="${esc(n.name)}" ${n.name === p.nurseAnesthetist ? 'selected' : ''}>${esc(n.name)} (${esc(n.role)})</option>`).join('')}
+                </select>
+              </div>
+              <input id="inp-nurse" type="text" value="${esc(p.nurseAnesthetist)}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium focus:ring-2 focus:ring-blue-600 outline-none" />
+            </div>
+          </div>
+
+          <!-- WHO Surgical Safety Checklist Card -->
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-200">WHO Surgical Safety Checklist</span>
+              <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                ${p.checklist.signIn && p.checklist.timeOut ? '✓ Sign In & Time Out Selesai' : 'Perlu Verifikasi'}
+              </span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-1 text-[11px]">
+              <label class="flex items-center gap-1.5 bg-white dark:bg-navy-900 p-2 rounded-lg border border-slate-200 dark:border-slate-800 cursor-pointer">
+                <input type="checkbox" ${p.checklist.signIn ? 'checked' : ''} onchange="toggleChecklist('signIn')" class="rounded text-blue-600" />
+                <span>Sign In</span>
+              </label>
+              <label class="flex items-center gap-1.5 bg-white dark:bg-navy-900 p-2 rounded-lg border border-slate-200 dark:border-slate-800 cursor-pointer">
+                <input type="checkbox" ${p.checklist.timeOut ? 'checked' : ''} onchange="toggleChecklist('timeOut')" class="rounded text-blue-600" />
+                <span>Time Out</span>
+              </label>
+              <label class="flex items-center gap-1.5 bg-white dark:bg-navy-900 p-2 rounded-lg border border-slate-200 dark:border-slate-800 cursor-pointer">
+                <input type="checkbox" ${p.checklist.signOut ? 'checked' : ''} onchange="toggleChecklist('signOut')" class="rounded text-blue-600" />
+                <span>Sign Out</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <button onclick="saveStepIdentitas(false)" class="py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition">Simpan</button>
+            <button onclick="saveStepIdentitas(true)" class="py-2.5 rounded-xl bg-blue-700 text-white font-semibold text-sm hover:bg-blue-800 transition">Lanjut →</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveStepIdentitas(next) {
+      commitCurrentStep();
+      saveState();
+      if (next) goToStep(2);
+      else render();
+    }
+
+    function toggleChecklist(key) {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      state.patient.checklist[key] = !state.patient.checklist[key];
+      saveState();
+      render();
+    }
+
+    // ------------------------------------------
+    // STEP 2: ANESTESI
+    // ------------------------------------------
+    function renderStepAnestesi() {
+      const p = state.patient;
+      return `
+        ${renderPatientBanner()}
+        ${renderStepper()}
+
+        <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+            <div class="flex items-center gap-2">
+              <button onclick="goToStep(1)" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <svg class="w-5 h-5 text-slate-600 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              </button>
+              <div>
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white">Rencana & Teknik Anestesi</h3>
+                <p class="text-[11px] text-slate-500">Klasifikasi ASA, teknik jalan napas & obat/cairan</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[11px] font-semibold">${esc(p.asaClass)}</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Status Fisik ASA</label>
+              <select id="inp-asa" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium outline-none">
+                ${['ASA I', 'ASA II', 'ASA III', 'ASA IV', 'ASA V', 'ASA I E', 'ASA II E', 'ASA III E'].map(a => `<option value="${a}" ${p.asaClass === a ? 'selected' : ''}>${a}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Status Pasien Saat Ini</label>
+              <select id="inp-status" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium outline-none">
+                ${['Persiapan Pra-Anestesi', 'Dalam Operasi', 'Di PACU', 'Selesai'].map(st => `<option value="${st}" ${p.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Teknik Anestesi & Manajemen Jalan Napas</label>
+              <input id="inp-anes-type" type="text" value="${esc(p.anesthesiaType)}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium outline-none" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Riwayat Alergi / Catatan Khusus</label>
+              <input id="inp-allergies" type="text" value="${esc(p.allergies)}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button onclick="openQuickMedModal()" class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-900 text-left hover:bg-blue-100 transition">
+              <div class="text-xs font-bold text-blue-800 dark:text-blue-300">+ Obat & Cairan</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${state.medsAndFluids.length} item tercatat</div>
+            </button>
+            <button onclick="openQuickEventModal()" class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-900 text-left hover:bg-amber-100 transition">
+              <div class="text-xs font-bold text-amber-800 dark:text-amber-300">⚠️ Kejadian Klinis</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${state.events.length} insiden/tindakan</div>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <button onclick="saveStepAnestesi(false)" class="py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition">Simpan</button>
+            <button onclick="saveStepAnestesi(true)" class="py-2.5 rounded-xl bg-blue-700 text-white font-semibold text-sm hover:bg-blue-800 transition">Lanjut →</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveStepAnestesi(next) {
+      commitCurrentStep();
+      saveState();
+      if (next) goToStep(3);
+      else render();
+    }
+
+    // ------------------------------------------
+    // STEP 3: MONITORING INTRAOPERATIF
+    // ------------------------------------------
+    function renderVitalCards(darkHero = false) {
+      const v = getLatestVital();
+      const cardBase = darkHero
+        ? 'bg-white/10 backdrop-blur-sm text-white border border-white/20'
+        : 'bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-800';
+
+      return `
+        <div class="grid grid-cols-2 gap-3">
+          <!-- HR -->
+          <div class="${cardBase} rounded-2xl p-3.5 shadow-sm">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-1.5 text-rose-500">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z"/></svg>
+                <span class="text-[10px] font-bold uppercase tracking-wider">Nadi</span>
+              </div>
+            </div>
+            <div class="text-2xl font-extrabold tracking-tight leading-none">${v.hr}</div>
+            <div class="text-[11px] text-slate-400 mt-1">bpm</div>
+          </div>
+
+          <!-- BP -->
+          <div class="${cardBase} rounded-2xl p-3.5 shadow-sm">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-1.5 text-blue-500">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18z"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 3"/></svg>
+                <span class="text-[10px] font-bold uppercase tracking-wider">TD</span>
+              </div>
+            </div>
+            <div class="text-2xl font-extrabold tracking-tight leading-none">${v.sys}/${v.dia}</div>
+            <div class="text-[11px] text-slate-400 mt-1">mmHg</div>
+          </div>
+
+          <!-- SpO2 -->
+          <div class="${cardBase} rounded-2xl p-3.5 shadow-sm">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-1.5 text-emerald-500">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18z"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h8m-4-4v8"/></svg>
+                <span class="text-[10px] font-bold uppercase tracking-wider">SpO₂</span>
+              </div>
+            </div>
+            <div class="text-2xl font-extrabold tracking-tight leading-none">${v.spo2}</div>
+            <div class="text-[11px] text-slate-400 mt-1">%</div>
+          </div>
+
+          <!-- EtCO2 -->
+          <div class="${cardBase} rounded-2xl p-3.5 shadow-sm">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-1.5 text-violet-500">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                <span class="text-[10px] font-bold uppercase tracking-wider">EtCO₂</span>
+              </div>
+            </div>
+            <div class="text-2xl font-extrabold tracking-tight leading-none">${v.etco2}</div>
+            <div class="text-[11px] text-slate-400 mt-1">mmHg</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderVitalTrendSVG() {
+      const data = state.vitals.slice(-6);
+      if (!data.length) return '<p class="text-xs text-slate-400 py-6 text-center">Belum ada data grafik</p>';
+
+      const width = 340;
+      const height = 135;
+      const padLeft = 28;
+      const padRight = 14;
+      const padTop = 14;
+      const padBottom = 24;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+
+      const minVal = 40;
+      const maxVal = 160;
+      const getY = (val) => {
+        const clamped = Math.max(minVal, Math.min(maxVal, val));
+        return padTop + plotH - ((clamped - minVal) / (maxVal - minVal)) * plotH;
+      };
+      const getX = (idx) => {
+        if (data.length === 1) return padLeft + plotW / 2;
+        return padLeft + (idx / (data.length - 1)) * plotW;
+      };
+
+      const makePoints = (key) => data.map((d, i) => `${getX(i).toFixed(1)},${getY(d[key]).toFixed(1)}`).join(' ');
+      const yTicks = [40, 80, 120, 160];
+
+      return `
+        <div class="w-full overflow-hidden">
+          <svg viewBox="0 0 ${width} ${height}" class="w-full h-36 overflow-visible">
+            ${yTicks.map(t => `
+              <line x1="${padLeft}" y1="${getY(t)}" x2="${width - padRight}" y2="${getY(t)}" stroke="currentColor" class="text-slate-200 dark:text-slate-800" stroke-width="1" />
+              <text x="${padLeft - 5}" y="${getY(t) + 3}" text-anchor="end" class="fill-slate-400 text-[9px]">${t}</text>
+            `).join('')}
+
+            <polyline fill="none" stroke="#f43f5e" stroke-width="2.2" points="${makePoints('sys')}" />
+            <polyline fill="none" stroke="#2563eb" stroke-width="2.2" points="${makePoints('spo2')}" />
+            <polyline fill="none" stroke="#f59e0b" stroke-width="2.2" points="${makePoints('hr')}" />
+
+            ${data.map((d, i) => `
+              <circle cx="${getX(i)}" cy="${getY(d.sys)}" r="3.2" fill="#f43f5e" />
+              <circle cx="${getX(i)}" cy="${getY(d.spo2)}" r="3.2" fill="#2563eb" />
+              <circle cx="${getX(i)}" cy="${getY(d.hr)}" r="3.2" fill="#f59e0b" />
+              <text x="${getX(i)}" y="${height - 5}" text-anchor="middle" class="fill-slate-400 text-[9px]">${d.time}</text>
+            `).join('')}
+          </svg>
+        </div>
+      `;
+    }
+
+    function renderStepMonitoring() {
+      const nowTime = new Date().toTimeString().slice(0, 5);
+      const latest = getLatestVital();
+
+      return `
+        ${renderPatientBanner()}
+        ${renderStepper()}
+
+        <div class="rounded-2xl bg-gradient-to-br from-[#0a1930] via-[#1e3a8a] to-[#0a1930] text-white p-4 shadow-lg space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <button onclick="goToStep(2)" class="p-1 rounded-lg bg-white/10 hover:bg-white/20 transition">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              </button>
+              <h3 class="font-bold text-sm tracking-tight">Monitoring Intraoperatif</h3>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-[11px] font-semibold text-emerald-300">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live
+            </span>
+          </div>
+
+          ${renderVitalCards(true)}
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="openQuickMedModal()" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition text-white shadow-sm">
+              <span>💊</span> + Obat / Cairan
+            </button>
+            <button onclick="openQuickEventModal()" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-xs font-semibold flex items-center justify-center gap-1.5 transition text-white shadow-sm">
+              <span>⚠️</span> + Kejadian Klinis
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-4">
+          <div class="grid grid-cols-3 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl text-xs font-semibold">
+            <button onclick="setMonitoringSubTab('realtime')" class="py-1.5 rounded-lg transition ${state.monitoringSubTab === 'realtime' ? 'bg-white dark:bg-navy-900 text-blue-700 dark:text-blue-400 shadow-sm' : 'text-slate-500'}">Real-time</button>
+            <button onclick="setMonitoringSubTab('riwayat')" class="py-1.5 rounded-lg transition ${state.monitoringSubTab === 'riwayat' ? 'bg-white dark:bg-navy-900 text-blue-700 dark:text-blue-400 shadow-sm' : 'text-slate-500'}">Riwayat</button>
+            <button onclick="setMonitoringSubTab('grafik')" class="py-1.5 rounded-lg transition ${state.monitoringSubTab === 'grafik' ? 'bg-white dark:bg-navy-900 text-blue-700 dark:text-blue-400 shadow-sm' : 'text-slate-500'}">Grafik</button>
+          </div>
+
+          ${state.monitoringSubTab === 'riwayat' ? `
+            <div class="space-y-2 max-h-60 overflow-y-auto">
+              ${[...state.vitals].reverse().map(v => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 text-xs">
+                  <div>
+                    <span class="font-bold text-blue-700 dark:text-blue-400 mr-2">${v.time}</span>
+                    <span class="font-medium">TD ${v.sys}/${v.dia} • Nadi ${v.hr} • SpO₂ ${v.spo2}% • EtCO₂ ${v.etco2}${v.temp ? ' • ' + v.temp + ' °C' : ''}</span>
+                  </div>
+                  ${!state.finalized ? `<button onclick="deleteVital(${v.id})" class="text-rose-500 hover:text-rose-700 font-bold px-1.5">×</button>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-200">Tren Tanda Vital</span>
+                <div class="flex items-center gap-2.5 text-[10px] font-semibold">
+                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>TD</span>
+                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Nadi</span>
+                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-600"></span>SpO₂</span>
+                </div>
+              </div>
+              ${renderVitalTrendSVG()}
+            </div>
+          `}
+
+          <div class="border-t border-slate-100 dark:border-slate-800 pt-3 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200">Input Observasi</h4>
+              <span class="text-[11px] text-slate-400">Standar ASA (tiap 5–15 mnt)</span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Waktu Pengukuran</label>
+                <input id="obs-time" type="time" value="${nowTime}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 font-semibold outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nadi (bpm)</label>
+                <input id="obs-hr" type="text" inputmode="decimal" placeholder="${latest.hr}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 font-semibold outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">TD Sistolik</label>
+                <input id="obs-sys" type="text" inputmode="decimal" placeholder="${latest.sys}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 font-semibold outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">TD Diastolik</label>
+                <input id="obs-dia" type="text" inputmode="decimal" placeholder="${latest.dia}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 font-semibold outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">SpO₂ (%)</label>
+                <input id="obs-spo2" type="text" inputmode="decimal" placeholder="${latest.spo2}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 font-semibold outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">EtCO₂ (mmHg)</label>
+                <input id="obs-etco2" type="text" inputmode="decimal" placeholder="${latest.etco2}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 font-semibold outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Suhu °C (opsional)</label>
+                <input id="obs-temp" type="text" inputmode="decimal" placeholder="${latest.temp ?? ''}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 font-semibold outline-none" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5 pt-1">
+              <button onclick="addObservation()" class="col-span-2 py-2.5 rounded-xl bg-blue-700 text-white font-semibold text-sm hover:bg-blue-800 transition shadow-sm">
+                + Simpan Observasi
+              </button>
+              <button onclick="goToStep(4)" class="py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                PACU →
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setMonitoringSubTab(sub) {
+      state.monitoringSubTab = sub;
+      saveState(true);
+      render();
+    }
+
+    function addObservation() {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      const time = document.getElementById('obs-time').value;
+      if (!time) return showToast('Isi waktu pengukuran');
+      const fields = [['hr', 'obs-hr', 'Nadi', 20, 250], ['sys', 'obs-sys', 'TD sistolik', 40, 300], ['dia', 'obs-dia', 'TD diastolik', 20, 200], ['spo2', 'obs-spo2', 'SpO₂', 50, 100], ['etco2', 'obs-etco2', 'EtCO₂', 0, 100]];
+      const v = {};
+      for (const [k, id, label, min, max] of fields) {
+        const n = parseLocaleNumber(document.getElementById(id).value);
+        if (!isFinite(n)) return showToast('Isi ' + label + ' terlebih dahulu');
+        if (n < min || n > max) return showToast(label + ' di luar rentang wajar (' + min + '–' + max + ')');
+        v[k] = Math.round(n);
+      }
+      if (v.sys <= v.dia) return showToast('Sistolik harus lebih besar dari diastolik');
+      let temp = null;
+      const tv = document.getElementById('obs-temp').value.trim();
+      if (tv) {
+        temp = parseLocaleNumber(tv);
+        if (!isFinite(temp) || temp < 30 || temp > 43) return showToast('Suhu di luar rentang wajar (30–43 °C)');
+        temp = Math.round(temp * 10) / 10;
+      }
+      state.vitals.push({ id: Date.now(), time, day: inferDay(time), ...v, temp });
+      state.vitals.sort((a, b) => tkey(a) - tkey(b));
+      lastViewKey = null;
+      saveState();
+      render();
+    }
+
+    function deleteVital(id) {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      if (!confirm('Hapus observasi ini?')) return;
+      if (state.vitals.length <= 1) return showToast('Minimal 1 observasi harus dipertahankan');
+      state.vitals = state.vitals.filter(v => v.id !== id);
+      logAudit('Hapus observasi vital');
+      saveState();
+      render();
+    }
+
+    // ------------------------------------------
+    // STEP 4: HANDOVER PACU
+    // ------------------------------------------
+    function renderStepPacu() {
+      const sbar = state.pacu.sbar;
+      const aldrete = state.pacu.aldrete;
+      const totalAldrete = getAldreteTotal();
+      const pct = (totalAldrete / 10) * 100;
+
+      const sbarItems = [
+        { key: 'situation', letter: 'S', color: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300', title: 'Situation', sub: 'Kondisi saat ini' },
+        { key: 'background', letter: 'B', color: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300', title: 'Background', sub: 'Riwayat penting' },
+        { key: 'assessment', letter: 'A', color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300', title: 'Assessment', sub: 'Penilaian kondisi' },
+        { key: 'recommendation', letter: 'R', color: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300', title: 'Recommendation', sub: 'Rencana tindak lanjut' }
+      ];
+
+      return `
+        ${renderPatientBanner()}
+        ${renderStepper()}
+
+        <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+            <div class="flex items-center gap-2">
+              <button onclick="goToStep(3)" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <svg class="w-5 h-5 text-slate-600 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              </button>
+              <div>
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white">Handover PACU (SBAR)</h3>
+                <p class="text-[11px] text-slate-500">Komunikasi serah terima klinis terstruktur</p>
+              </div>
+            </div>
+            <span class="text-[11px] font-semibold text-blue-700 dark:text-blue-400">Standar Keselamatan</span>
+          </div>
+
+          <div class="space-y-2.5">
+            ${sbarItems.map(item => `
+              <details class="group rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950 overflow-hidden" open>
+                <summary class="flex items-center justify-between p-3 cursor-pointer list-none">
+                  <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-full ${item.color} font-extrabold text-xs flex items-center justify-center shrink-0">${item.letter}</span>
+                    <div>
+                      <div class="text-xs font-bold text-slate-900 dark:text-white">${item.title}</div>
+                      <div class="text-[11px] text-slate-500">${item.sub}</div>
+                    </div>
+                  </div>
+                  <span class="text-slate-400 text-xs group-open:rotate-180 transition-transform">▼</span>
+                </summary>
+                <div class="px-3 pb-3">
+                  <textarea id="sbar-${item.key}" rows="2" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-navy-900 p-2.5 text-xs leading-relaxed outline-none focus:ring-2 focus:ring-blue-600">${esc(sbar[item.key])}</textarea>
+                </div>
+              </details>
+            `).join('')}
+          </div>
+
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h4 class="text-xs font-bold text-slate-900 dark:text-white">Skor Pemulihan (Aldrete)</h4>
+                <p class="text-[11px] text-slate-500">${totalAldrete >= 9 ? 'Memenuhi kriteria pindah ruang rawat (≥ 9)' : 'Observasi lanjut di PACU (< 9)'}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${totalAldrete >= 9 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}">
+                ${totalAldrete} / 10
+              </span>
+            </div>
+
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full bg-blue-700 transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2 text-xs pt-1">
+              ${[
+                { key: 'activity', label: 'Aktivitas Motorik', opts: ['0: Tidak bergerak', '1: 2 ekstremitas bergerak', '2: 4 ekstremitas bergerak'] },
+                { key: 'respiration', label: 'Respirasi', opts: ['0: Apnea', '1: Dispnea / napas dangkal', '2: Napas dalam & batuk bebas'] },
+                { key: 'circulation', label: 'Sirkulasi (TD)', opts: ['0: Berubah > 50% pra-anestesi', '1: Berubah 20–50%', '2: Berubah ± 20% pra-anestesi'] },
+                { key: 'consciousness', label: 'Kesadaran', opts: ['0: Tidak merespons', '1: Bangun bila dipanggil', '2: Sadar penuh'] },
+                { key: 'oxygenation', label: 'Oksigenasi (SpO₂)', opts: ['0: SpO₂ < 90% dengan O₂', '1: Perlu O₂ agar SpO₂ > 90%', '2: SpO₂ > 92% udara bebas'] }
+              ].map(crit => `
+                <div class="flex items-center justify-between gap-2 bg-white dark:bg-navy-900 px-2.5 py-2 rounded-xl border border-slate-200/70 dark:border-slate-800">
+                  <span class="font-medium text-slate-700 dark:text-slate-300">${crit.label}</span>
+                  <select onchange="updateAldrete('${crit.key}', this.value)" ${state.finalized ? 'disabled' : ''} class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 text-[11px] font-semibold outline-none">
+                    ${crit.opts.map((opt, idx) => `<option value="${idx}" ${Number(aldrete[crit.key]) === idx ? 'selected' : ''}>${opt}</option>`).join('')}
+                  </select>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <button onclick="saveStepPacu(false)" class="py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition">Simpan</button>
+            <button onclick="saveStepPacu(true)" class="py-2.5 rounded-xl bg-blue-700 text-white font-semibold text-sm hover:bg-blue-800 transition">Lanjut →</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateAldrete(key, val) {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      state.pacu.aldrete[key] = Number(val);
+      saveState(true);
+      render();
+    }
+
+    function saveStepPacu(next) {
+      commitCurrentStep();
+      saveState();
+      if (next) goToStep(5);
+      else render();
+    }
+
+    // ------------------------------------------
+    // STEP 5 & DOKUMEN TAB
+    // ------------------------------------------
+    function renderReviewAndDocument(showStepper = true) {
+      const comp = getCompletenessStatus();
+      const p = state.patient;
+      const aldreteTotal = getAldreteTotal();
+
+      return `
+        ${showStepper ? renderStepper() : ''}
+
+        <div class="rounded-2xl p-3.5 border flex items-center justify-between no-print ${comp.complete ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-200' : 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-900 text-amber-800 dark:text-amber-200'}">
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${comp.complete ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-white'}">
+              ${comp.complete ? '✓' : '!'}
+            </span>
+            <div>
+              <div class="text-xs font-bold">${comp.complete ? 'Semua data telah lengkap' : 'Beberapa data perlu dilengkapi'}</div>
+              ${!comp.complete ? `<div class="text-[11px] opacity-90">Kurang: ${comp.missing.join(', ')}</div>` : '<div class="text-[11px] opacity-85">Siap untuk tanda tangan digital & finalisasi</div>'}
+            </div>
+          </div>
+          <button onclick="openSignatureModal()" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-navy-900 text-blue-700 dark:text-blue-300 border border-slate-200 dark:border-slate-700 text-[11px] font-bold shadow-sm shrink-0">
+            ✍️ TTD Digital
+          </button>
+        </div>
+
+        <div id="print-report-area" class="bg-white dark:bg-navy-900 rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4 text-xs">
+          <div class="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-blue-700 text-white font-black flex items-center justify-center text-sm">+</div>
+              <div>
+                <h3 class="font-extrabold text-sm tracking-tight uppercase text-slate-900 dark:text-white">INTRA-OBS & PACU</h3>
+                <p class="text-[11px] font-semibold text-slate-500">LAPORAN OBSERVASI INTRAOPERATIF & PEMULIHAN</p>
+              </div>
+            </div>
+            <div class="text-right text-[10px] text-slate-500">
+              <div>Status: <strong class="${state.finalized ? 'text-emerald-600' : 'text-amber-600'}">${state.finalized ? 'FINAL / TERKUNCI' : 'DRAFT AKTIF'}</strong></div>
+              ${state.finalizedAt ? `<div>Dikunci: ${state.finalizedAt}</div>` : ''}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800">
+            <div><span class="text-slate-400">Nama Pasien:</span> <strong class="block text-slate-900 dark:text-white">${esc(p.name)}</strong></div>
+            <div><span class="text-slate-400">No. RM / Usia:</span> <strong class="block text-slate-900 dark:text-white">${esc(p.rm)} (${esc(p.age)})</strong></div>
+            <div><span class="text-slate-400">Tindakan / ASA:</span> <strong class="block text-slate-900 dark:text-white">${esc(p.procedure)} • ${esc(p.asaClass)}</strong></div>
+            <div><span class="text-slate-400">Tanggal Operasi:</span> <strong class="block text-slate-900 dark:text-white">${esc(p.date)}</strong></div>
+            <div><span class="text-slate-400">DPJP Bedah:</span> <strong class="block text-slate-900 dark:text-white">${esc(p.surgeon)}</strong></div>
+            <div><span class="text-slate-400">Anestesi & Perawat:</span> <strong class="block text-slate-900 dark:text-white">${esc(p.anesthetist)} • ${esc(p.nurseAnesthetist)}</strong></div>
+          </div>
+
+          <div>
+            <h4 class="font-bold text-slate-800 dark:text-slate-200 mb-1.5">1. Log Tanda Vital Intraoperatif</h4>
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead class="bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400">
+                  <tr>
+                    <th class="p-2">Waktu</th>
+                    <th class="p-2">TD (mmHg)</th>
+                    <th class="p-2">Nadi (bpm)</th>
+                    <th class="p-2">SpO₂ (%)</th>
+                    <th class="p-2">EtCO₂</th>
+                    <th class="p-2">Suhu</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                  ${state.vitals.map(v => `
+                    <tr>
+                      <td class="p-2 font-semibold">${v.time}</td>
+                      <td class="p-2">${v.sys}/${v.dia}</td>
+                      <td class="p-2">${v.hr}</td>
+                      <td class="p-2">${v.spo2}%</td>
+                      <td class="p-2">${v.etco2} mmHg</td>
+                      <td class="p-2">${v.temp ? v.temp + ' °C' : '-'}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+              <h4 class="font-bold text-slate-800 dark:text-slate-200">2. Obat & Cairan</h4>
+              ${state.medsAndFluids.map(m => `
+                <div class="flex justify-between text-[11px] text-slate-600 dark:text-slate-300">
+                  <span>${m.time} • ${esc(m.name)}</span>
+                  <span class="font-semibold">${esc(m.dose)}</span>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+              <h4 class="font-bold text-slate-800 dark:text-slate-200">3. Kejadian Intraoperatif</h4>
+              ${state.events.length ? state.events.map(ev => `
+                <div class="text-[11px] text-slate-600 dark:text-slate-300">
+                  <strong>${ev.time} — ${esc(ev.title)}:</strong> ${esc(ev.action)}
+                </div>
+              `).join('') : '<div class="text-[11px] text-slate-400">Tidak ada insiden tercatat</div>'}
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <h4 class="font-bold text-slate-800 dark:text-slate-200">4. Ringkasan Handover PACU (SBAR)</h4>
+              <span class="font-extrabold text-blue-700 dark:text-blue-400">Skor Aldrete: ${aldreteTotal}/10</span>
+            </div>
+            <p class="text-[11px]"><strong>S:</strong> ${esc(state.pacu.sbar.situation)}</p>
+            <p class="text-[11px]"><strong>B:</strong> ${esc(state.pacu.sbar.background)}</p>
+            <p class="text-[11px]"><strong>A:</strong> ${esc(state.pacu.sbar.assessment)}</p>
+            <p class="text-[11px]"><strong>R:</strong> ${esc(state.pacu.sbar.recommendation)}</p>
+          </div>
+
+          <div class="text-[10px] text-slate-500 space-y-0.5">
+            <h4 class="font-bold text-xs text-slate-800 dark:text-slate-200">5. Log Audit (lokal)</h4>
+            ${(state.audit || []).slice(-6).map(a => `<div>${esc(a.at)} — ${esc(a.action)} (${esc(a.by)})</div>`).join('') || '<div>Belum ada entri</div>'}
+          </div>
+
+          <div class="flex items-end justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div class="text-[10px] text-slate-400 max-w-[60%]">
+              Dokumen elektronik terstruktur mengacu pada praktik monitoring ASA dan WHO Surgical Safety Checklist. Prototipe: belum tersertifikasi sebagai RME.
+            </div>
+            <div class="text-center">
+              <div class="text-[10px] text-slate-400 mb-1">Tanda Tangan Petugas</div>
+              ${state.signatureDataUrl
+                ? `<img src="${state.signatureDataUrl}" alt="Tanda Tangan" class="h-12 mx-auto object-contain bg-white rounded px-2 border border-slate-200" />`
+                : `<button onclick="openSignatureModal()" class="px-3 py-2 rounded-lg border border-dashed border-slate-300 text-[11px] text-blue-600 font-semibold no-print">+ Bubuhkan TTD</button>`
+              }
+              <div class="text-[11px] font-bold mt-1">${esc(p.anesthetist)}</div>
+              ${state.signatureTimestamp ? `<div class="text-[9px] text-slate-400">${state.signatureTimestamp}</div>` : ''}
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 no-print">
+          <button onclick="toggleFinalizeDocument()" class="w-full py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition ${state.finalized ? 'bg-slate-700 text-white hover:bg-slate-800' : 'bg-blue-700 text-white hover:bg-blue-800'}">
+            <span>${state.finalized ? '🔓 Buka Kunci Revisi Dokumen' : '🔒 Finalisasi Dokumen'}</span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="window.print()" class="py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-navy-900 font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              <span>🖨️</span> Cetak / Ekspor PDF
+            </button>
+            <button onclick="exportCSV()" class="py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-navy-900 font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              <span>📊</span> Ekspor CSV
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleFinalizeDocument() {
+      if (!state.finalized) {
+        commitCurrentStep();
+        const comp = getCompletenessStatus();
+        if (!comp.complete) return showToast('Belum bisa difinalisasi. Kurang: ' + comp.missing.join(', '));
+        state.finalized = true;
+        state.finalizedAt = new Date().toLocaleString('id-ID');
+        state.patient.status = 'Selesai';
+        logAudit('Dokumen difinalisasi');
+        saveState();
+        showToast('Dokumen dikunci & difinalisasi');
+      } else {
+        if (!confirm('Membuka kunci akan MENGHAPUS tanda tangan digital dan dicatat di log audit. Lanjutkan?')) return;
+        state.finalized = false;
+        state.finalizedAt = null;
+        state.signatureDataUrl = null;
+        state.signatureTimestamp = null;
+        state.patient.status = 'Dalam Operasi';
+        logAudit('Kunci dibuka untuk revisi (TTD dihapus)');
+        saveState();
+        showToast('Kunci dokumen dibuka untuk revisi');
+      }
+      lastViewKey = null;
+      render();
+    }
+
+    function exportCSV() {
+      const p = state.patient;
+      const safe = c => {
+        let t = c == null ? '' : String(c);
+        if (/^[=+@\t\r]|^-(?!$)/.test(t)) t = "'" + t;
+        return '"' + t.replace(/"/g, '""') + '"';
+      };
+      const rows = [
+        ['Tipe', 'Hari ke', 'Waktu', 'Parameter / Nama', 'Nadi (bpm)', 'TD Sistolik', 'TD Diastolik', 'SpO2 (%)', 'EtCO2 (mmHg)', 'Suhu (C)', 'Dosis / Tindakan', 'Keterangan'],
+        ...state.vitals.map(v => ['Vital Sign', (v.day || 0) + 1, v.time, 'Tanda vital', v.hr, v.sys, v.dia, v.spo2, v.etco2, v.temp ?? '', '', p.name]),
+        ...state.medsAndFluids.map(m => [m.category === 'cairan' ? 'Cairan' : 'Obat', (m.day || 0) + 1, m.time, m.name, '', '', '', '', '', '', m.dose, 'RM ' + p.rm]),
+        ...state.events.map(e => ['Kejadian Klinis', (e.day || 0) + 1, e.time, e.title, '', '', '', '', '', '', e.action, e.severity])
+      ];
+      const csv = '\uFEFF' + rows.map(r => r.map(safe).join(',')).join('\r\n');
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `INTRA-OBS_${esc(p.rm)}_${esc(p.date)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('File CSV berhasil diunduh');
+    }
+
+    // ------------------------------------------
+    // BOTTOM TAB 2: RIWAYAT
+    // ------------------------------------------
+    function renderTabRiwayat() {
+      const filter = state.historyFilter;
+      let items = [];
+
+      if (filter === 'semua' || filter === 'vital') {
+        state.vitals.forEach(v => {
+          items.push({
+            time: v.time,
+            day: v.day,
+            badge: 'Vital Sign',
+            badgeColor: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+            text: `TD: ${v.sys}/${v.dia} mmHg • Nadi: ${v.hr} bpm • SpO₂: ${v.spo2}% • EtCO₂: ${v.etco2}${v.temp ? ' • Suhu: ' + v.temp + ' °C' : ''}`
+          });
+        });
+      }
+      if (filter === 'semua' || filter === 'obat') {
+        state.medsAndFluids.filter(m => m.category === 'obat').forEach(m => {
+          items.push({
+            time: m.time,
+            day: m.day,
+            delId: m.id,
+            badge: 'Obat',
+            badgeColor: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+            text: `${esc(m.name)} — ${esc(m.dose)}`
+          });
+        });
+      }
+      if (filter === 'semua' || filter === 'cairan') {
+        state.medsAndFluids.filter(m => m.category === 'cairan').forEach(m => {
+          items.push({
+            time: m.time,
+            day: m.day,
+            delId: m.id,
+            badge: 'Cairan',
+            badgeColor: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300',
+            text: `${esc(m.name)} — ${esc(m.dose)}`
+          });
+        });
+      }
+
+      items.sort((a, b) => tkey(b) - tkey(a));
+
+      return `
+        ${renderPatientBanner()}
+
+        <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm">Riwayat Observasi</h3>
+            <button onclick="openQuickMedModal()" class="text-xs font-bold text-blue-700 dark:text-blue-400">+ Catat Obat/Cairan</button>
+          </div>
+
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+            ${[
+              { id: 'semua', label: 'Semua' },
+              { id: 'vital', label: 'Vital Sign' },
+              { id: 'obat', label: 'Obat' },
+              { id: 'cairan', label: 'Cairan' }
+            ].map(t => `
+              <button onclick="setHistoryFilter('${t.id}')" class="px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0 ${filter === t.id ? 'bg-blue-700 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">
+                ${t.label}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="divide-y divide-slate-100 dark:divide-slate-800">
+            ${items.map(it => `
+              <div class="py-2.5 flex items-start justify-between gap-2 text-xs">
+                <div class="flex items-start gap-2.5">
+                  <span class="font-bold text-slate-500 dark:text-slate-400 w-11 shrink-0">${it.time}</span>
+                  <div>
+                    <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold mb-0.5 ${it.badgeColor}">${it.badge}</span>
+                    <div class="font-medium text-slate-800 dark:text-slate-200">${it.text}${it.delId && !state.finalized ? ` <button onclick="deleteMed(${it.delId})" class="text-rose-500 font-bold px-1">×</button>` : ''}</div>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm">Kejadian Intraoperatif</h3>
+            <button onclick="openQuickEventModal()" class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-xs font-bold">+ Tambah Kejadian</button>
+          </div>
+
+          <div class="space-y-2.5">
+            ${state.events.map(ev => `
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 flex items-start gap-3 text-xs">
+                <span class="font-bold text-slate-500 pt-0.5">${ev.time}</span>
+                <div class="flex-1">
+                  <div class="font-bold flex items-center gap-1.5 ${ev.severity === 'danger' ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'}">
+                    <span>⚠️</span> ${esc(ev.title)}
+                  </div>
+                  <p class="text-slate-600 dark:text-slate-300 mt-0.5">Tindakan: ${esc(ev.action)}</p>
+                  ${!state.finalized ? `<button onclick="deleteEvent(${ev.id})" class="text-[11px] text-rose-500 font-semibold mt-1">Hapus</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function setHistoryFilter(f) {
+      state.historyFilter = f;
+      saveState(true);
+      render();
+    }
+
+    // ------------------------------------------
+    // BOTTOM TAB 4: PROFIL & KELOLA MASTER DATA
+    // ------------------------------------------
+    function renderTabProfil() {
+      const m = state.master;
+      return `
+        <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-700 to-navy-900 text-white font-extrabold text-base flex items-center justify-center shrink-0">
+              IO
+            </div>
+            <div>
+              <h3 class="font-bold text-sm text-slate-900 dark:text-white">${esc(state.patient.anesthetist)}</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Perawat: ${esc(state.patient.nurseAnesthetist)}</p>
+            </div>
+          </div>
+          <button onclick="openAddMasterModal('patients')" class="px-3 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold shrink-0">
+            + Tambah Data
+          </button>
+        </div>
+
+        <!-- Kelola Master Data: Pasien, Dokter, Perawat & Admin -->
+        <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-4 text-xs">
+          <div class="flex items-center justify-between">
+            <div>
+              <h4 class="font-bold text-sm text-slate-900 dark:text-white">Master Data Pasien, Dokter, Perawat & Admin</h4>
+              <p class="text-[11px] text-slate-500">Klik "Pakai" untuk menerapkan ke kasus aktif</p>
+            </div>
+          </div>
+
+          <!-- Master Pasien -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-700 dark:text-slate-200">Pasien (${m.patients.length})</span>
+              <button onclick="openAddMasterModal('patients')" class="text-blue-600 font-bold text-[11px]">+ Pasien</button>
+            </div>
+            <div class="space-y-1.5">
+              ${m.patients.map(pt => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800">
+                  <div>
+                    <div class="font-bold text-slate-900 dark:text-white">${esc(pt.name)} <span class="font-normal text-slate-500">• RM ${esc(pt.rm)}</span></div>
+                    <div class="text-[11px] text-slate-500">${esc(pt.age)} • ${esc(pt.asaClass)}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="applyMasterPatient('${pt.id}'); switchMainTab('beranda')" class="px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-bold text-[11px]">Pakai</button>
+                    <button onclick="deleteMasterItem('patients', '${pt.id}')" class="px-1.5 py-1 text-rose-500 font-bold">×</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Master Dokter -->
+          <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-700 dark:text-slate-200">Dokter (${m.doctors.length})</span>
+              <button onclick="openAddMasterModal('doctors')" class="text-blue-600 font-bold text-[11px]">+ Dokter</button>
+            </div>
+            <div class="space-y-1.5">
+              ${m.doctors.map(dr => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800">
+                  <div>
+                    <div class="font-bold text-slate-900 dark:text-white">${esc(dr.name)}</div>
+                    <div class="text-[11px] text-slate-500">${esc(dr.role)} • ${esc(dr.sip)}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="applyMasterStaff('${/bedah|sp\.b|sp\.og|sp\.ot|sp\.u/i.test(dr.role) ? 'surgeon' : 'anesthetist'}', '${esc(dr.name)}'); showToast('Dokter dipasang')" class="px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-bold text-[11px]">Pakai</button>
+                    <button onclick="deleteMasterItem('doctors', '${dr.id}')" class="px-1.5 py-1 text-rose-500 font-bold">×</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Master Perawat -->
+          <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-700 dark:text-slate-200">Perawat (${m.nurses.length})</span>
+              <button onclick="openAddMasterModal('nurses')" class="text-blue-600 font-bold text-[11px]">+ Perawat</button>
+            </div>
+            <div class="space-y-1.5">
+              ${m.nurses.map(ns => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800">
+                  <div>
+                    <div class="font-bold text-slate-900 dark:text-white">${esc(ns.name)}</div>
+                    <div class="text-[11px] text-slate-500">${esc(ns.role)} • ${esc(ns.sip)}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="applyMasterStaff('nurseAnesthetist', '${esc(ns.name)}'); showToast('Perawat dipasang')" class="px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-bold text-[11px]">Pakai</button>
+                    <button onclick="deleteMasterItem('nurses', '${ns.id}')" class="px-1.5 py-1 text-rose-500 font-bold">×</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Master Admin -->
+          <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-700 dark:text-slate-200">Admin (${m.admins.length})</span>
+              <button onclick="openAddMasterModal('admins')" class="text-blue-600 font-bold text-[11px]">+ Admin</button>
+            </div>
+            <div class="space-y-1.5">
+              ${m.admins.map(ad => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800">
+                  <div>
+                    <div class="font-bold text-slate-900 dark:text-white">${esc(ad.name)}</div>
+                    <div class="text-[11px] text-slate-500">${esc(ad.role)} • @${esc(ad.username)}</div>
+                  </div>
+                  <button onclick="deleteMasterItem('admins', '${ad.id}')" class="px-1.5 py-1 text-rose-500 font-bold">×</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- Pengaturan Aplikasi -->
+        <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-3 text-xs">
+          <h4 class="font-bold text-sm text-slate-900 dark:text-white">Pengaturan & Standar Klinis</h4>
+
+          <div class="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-2.5">
+              <span class="text-base">🌙</span>
+              <div>
+                <div class="font-semibold text-slate-800 dark:text-slate-200">Dark Mode (Mode OK)</div>
+                <div class="text-[11px] text-slate-400">Kontras tinggi untuk ruang operasi redup</div>
+              </div>
+            </div>
+            <button onclick="toggleDarkMode()" class="w-11 h-6 rounded-full transition p-0.5 ${state.darkMode ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'}">
+              <div class="w-5 h-5 rounded-full bg-white transition-transform ${state.darkMode ? 'translate-x-5' : 'translate-x-0'}"></div>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-2.5">
+              <span class="text-base">🔔</span>
+              <div>
+                <div class="font-semibold text-slate-800 dark:text-slate-200">Notifikasi Peringatan Klinis</div>
+                <div class="text-[11px] text-slate-400">Deteksi dini hipotensi, bradikardi & desaturasi</div>
+              </div>
+            </div>
+            <button onclick="toggleNotifications()" class="w-11 h-6 rounded-full transition p-0.5 ${state.notifications ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'}">
+              <div class="w-5 h-5 rounded-full bg-white transition-transform ${state.notifications ? 'translate-x-5' : 'translate-x-0'}"></div>
+            </button>
+          </div>
+
+          <button onclick="openSignatureModal()" class="w-full flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-800 text-left">
+            <div class="flex items-center gap-2.5">
+              <span class="text-base">✍️</span>
+              <div>
+                <div class="font-semibold text-slate-800 dark:text-slate-200">Tanda Tangan Digital</div>
+                <div class="text-[11px] text-slate-400">${state.signatureDataUrl ? 'Tanda tangan tersimpan' : 'Belum diatur'}</div>
+              </div>
+            </div>
+            <span class="text-blue-600 font-bold">Atur →</span>
+          </button>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 text-[11px] text-slate-600 dark:text-slate-400 space-y-1.5 leading-relaxed">
+            <p><strong>INTRA-OBS & PACU v2.0</strong> — Workspace dokumentasi intraoperatif dan ruang pemulihan berbasis mobile-first.</p>
+            <p>Penyimpanan menggunakan <code>localStorage</code> peramban. Untuk penggunaan multi-user dan kepatuhan penuh PMK No. 24 Tahun 2022, hubungkan dengan backend server dan autentikasi terpusat.</p>
+          </div>
+
+          <button onclick="resetDemoData()" class="w-full py-2.5 rounded-xl border border-rose-300 dark:border-rose-900 text-rose-600 dark:text-rose-400 font-semibold text-xs hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
+            Reset Data ke Contoh Awal
+          </button>
+        </div>
+      `;
+    }
+
+    function toggleNotifications() {
+      state.notifications = !state.notifications;
+      saveState();
+      render();
+    }
+
+    function resetDemoData() {
+      if (confirm('Kembalikan semua data ke contoh kasus awal?')) {
+        lastViewKey = null;
+        state = JSON.parse(JSON.stringify(defaultState));
+        saveState();
+        applyTheme();
+        render();
+        showToast('Data berhasil direset');
+      }
+    }
+
+    // ==========================================
+    // 6. MODALS: QUICK MEDS/FLUIDS, EVENTS & SIGNATURE
+    // ==========================================
+    function openModal(id) {
+      if (id === 'modal-alerts') {
+        const alerts = getClinicalAlerts();
+        const container = document.getElementById('alert-list');
+        container.innerHTML = alerts.length
+          ? alerts.map(a => `
+              <div class="p-3 rounded-xl border ${a.level === 'danger' ? 'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/60 dark:border-rose-900 dark:text-rose-200' : a.level === 'warning' ? 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-950/60 dark:border-amber-900 dark:text-amber-200' : 'bg-blue-50 border-blue-200 text-blue-800 dark:bg-blue-950/60 dark:border-blue-900 dark:text-blue-200'}">
+                <div class="font-bold">${a.title}</div>
+                <div class="text-[11px] mt-0.5 opacity-90">${a.desc}</div>
+              </div>
+            `).join('')
+          : '<p class="text-slate-500 text-center py-4">Semua parameter dalam batas normal.</p>';
+      }
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function openQuickMedModal() {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      const now = new Date().toTimeString().slice(0, 5);
+      document.getElementById('quick-modal-title').textContent = 'Input Obat & Cairan';
+      document.getElementById('quick-modal-body').innerHTML = `
+        <div class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold mb-1">Kategori</label>
+              <select id="qm-cat" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-semibold">
+                <option value="obat">Obat Anestesi / Emergensi</option>
+                <option value="cairan">Cairan / Transfusi</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Waktu</label>
+              <input id="qm-time" type="time" value="${now}" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-semibold" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Nama Obat / Cairan</label>
+            <input id="qm-name" type="text" placeholder="Contoh: Propofol / Ephedrine / RL" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Dosis / Volume</label>
+            <input id="qm-dose" type="text" placeholder="Contoh: 50 mg IV / 500 ml" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+          </div>
+          <button onclick="saveQuickMed()" class="w-full py-2.5 rounded-xl bg-blue-700 text-white font-semibold text-sm">+ Tambahkan</button>
+        </div>
+      `;
+      openModal('modal-quick-entry');
+    }
+
+    function saveQuickMed() {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      const category = document.getElementById('qm-cat').value;
+      const time = document.getElementById('qm-time').value;
+      const name = document.getElementById('qm-name').value.trim();
+      const dose = document.getElementById('qm-dose').value.trim();
+      if (!name) return showToast('Isi nama obat/cairan terlebih dahulu');
+
+      state.medsAndFluids.push({ id: Date.now(), category, time, name, dose: dose || '-', day: inferDay(time) });
+      saveState();
+      closeModal('modal-quick-entry');
+      render();
+    }
+
+    function openQuickEventModal() {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      const now = new Date().toTimeString().slice(0, 5);
+      document.getElementById('quick-modal-title').textContent = 'Catat Kejadian Intraoperatif';
+      document.getElementById('quick-modal-body').innerHTML = `
+        <div class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold mb-1">Waktu Kejadian</label>
+              <input id="qe-time" type="time" value="${now}" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-semibold" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Tingkat Peringatan</label>
+              <select id="qe-sev" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-semibold">
+                <option value="warning">Perhatian (Warning)</option>
+                <option value="danger">Kritis (Danger)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Kejadian Klinis</label>
+            <input id="qe-title" type="text" placeholder="Contoh: Hipotensi / Bradikardi / Bronkospasme" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Tindakan & Respons Klinis</label>
+            <input id="qe-action" type="text" placeholder="Contoh: Loading NaCl 500 ml + Ephedrine 10 mg IV" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+          </div>
+          <button onclick="saveQuickEvent()" class="w-full py-2.5 rounded-xl bg-blue-700 text-white font-semibold text-sm">Simpan Kejadian</button>
+        </div>
+      `;
+      openModal('modal-quick-entry');
+    }
+
+    function saveQuickEvent() {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      const time = document.getElementById('qe-time').value;
+      const severity = document.getElementById('qe-sev').value;
+      const title = document.getElementById('qe-title').value.trim();
+      const action = document.getElementById('qe-action').value.trim();
+      if (!title) return showToast('Isi jenis kejadian terlebih dahulu');
+
+      state.events.push({ id: Date.now(), time, severity, title, action: action || 'Observasi ketat', day: inferDay(time) });
+      saveState();
+      closeModal('modal-quick-entry');
+      render();
+    }
+
+    // Signature Canvas
+    let isDrawing = false, hasInk = false;
+    function openSignatureModal() {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      openModal('modal-signature');
+      setTimeout(initSignatureCanvas, 50);
+    }
+    function initSignatureCanvas() {
+      const canvas = document.getElementById('signature-pad');
+      const ctx = canvas.getContext('2d');
+      clearSignaturePad();
+      const pos = e => {
+        const r = canvas.getBoundingClientRect();
+        return { x: (e.clientX - r.left) * (canvas.width / r.width), y: (e.clientY - r.top) * (canvas.height / r.height) };
+      };
+      canvas.onpointerdown = e => {
+        e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+        isDrawing = true; hasInk = true;
+        const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + 0.01, p.y); ctx.stroke();
+      };
+      canvas.onpointermove = e => {
+        if (!isDrawing) return;
+        e.preventDefault(); const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke();
+      };
+      canvas.onpointerup = canvas.onpointercancel = () => { isDrawing = false; };
+    }
+    function clearSignaturePad() {
+      const canvas = document.getElementById('signature-pad');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      hasInk = false;
+    }
+    function saveSignaturePad() {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      if (!hasInk) return showToast('Tanda tangan masih kosong');
+      const canvas = document.getElementById('signature-pad');
+      state.signatureDataUrl = canvas.toDataURL('image/png');
+      state.signatureTimestamp = new Date().toLocaleString('id-ID');
+      logAudit('Memperbarui tanda tangan digital');
+      saveState();
+      closeModal('modal-signature');
+      render();
+      showToast('Tanda tangan tersimpan');
+    }
+
+    // ==========================================
+    // 7. MAIN RENDER LOOP
+    // ==========================================
+    function render() {
+      const main = document.getElementById('main-content');
+      
+      if (state.activeTab === 'beranda') {
+        if (state.activeStep === 1) main.innerHTML = renderStepIdentitas();
+        else if (state.activeStep === 2) main.innerHTML = renderStepAnestesi();
+        else if (state.activeStep === 3) main.innerHTML = renderStepMonitoring();
+        else if (state.activeStep === 4) main.innerHTML = renderStepPacu();
+        else if (state.activeStep === 5) main.innerHTML = renderReviewAndDocument(true);
+      } 
+      else if (state.activeTab === 'riwayat') {
+        main.innerHTML = renderTabRiwayat();
+      } 
+      else if (state.activeTab === 'dokumen') {
+        main.innerHTML = renderReviewAndDocument(false);
+      } 
+      else if (state.activeTab === 'profil') {
+        main.innerHTML = renderTabProfil();
+      }
+
+      updateNavHighlight();
+
+      // Update Alert Badge Visibility
+      const alerts = getClinicalAlerts();
+      const badge = document.getElementById('alert-badge');
+      if (alerts.length > 0 && state.notifications) {
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    // Initialize
+    applyTheme();
+    render();
+
+  </script>
+</body>
+</html>
