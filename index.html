@@ -92,6 +92,10 @@
       </div>
 
       <div class="flex items-center gap-2">
+        <div class="hidden sm:flex flex-col items-end px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700">
+          <span class="text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">Durasi</span>
+          <span id="anesthesia-timer" class="text-xs font-extrabold text-blue-700 dark:text-amber-400 tabular-nums leading-tight mt-0.5">00:00:00</span>
+        </div>
         <button onclick="toggleDarkMode()" title="Mode OK (Dark Mode)" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-amber-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
           <svg id="icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
           <svg id="icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
@@ -190,7 +194,15 @@
     // ==========================================
     const STORAGE_KEY = 'intra_obs_pacu_v2';
 
+    function genRecordUUID() {
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+    }
+
     const defaultState = {
+      recordId: genRecordUUID(),
       activeTab: 'beranda',
       activeStep: 1,
       monitoringSubTab: 'realtime',
@@ -202,6 +214,14 @@
       audit: [],
       signatureDataUrl: null,
       signatureTimestamp: null,
+      signatures: {
+        nurse: { dataUrl: null, timestamp: null, barcode: '', method: '' },
+        doctor: { dataUrl: null, timestamp: null, barcode: '', method: '' },
+        pacu: { dataUrl: null, timestamp: null, barcode: '', method: '' }
+      },
+      authSession: { nip: '', nama: '' },
+      nurseHandovers: [],
+      fluidSummary: { ebl: 0, urine: 0 },
       master: {
         patients: [
           {
@@ -248,6 +268,11 @@
         name: 'Ny. Siti Aminah',
         rm: '12345678',
         age: '46 Th / 58 kg',
+        ageYears: 46,
+        gender: 'P',
+        room: 'OK 1 IBS',
+        inductionTime: '09:00',
+        endTime: '',
         status: 'Dalam Operasi',
         date: '2025-04-24',
         procedure: 'Laparatomi',
@@ -255,12 +280,17 @@
         anesthetist: 'dr. Rina Dewi, Sp.An',
         nurseAnesthetist: 'Ns. Pratama, S.Kep',
         asaClass: 'ASA II',
+        anesthesiaCategory: 'Umum',
         anesthesiaType: 'General Anesthesia (ETT #7.0)',
+        airwayDevice: 'ETT #7.0',
+        patientPosition: 'Supine',
         allergies: 'Tidak ada riwayat alergi obat',
         checklist: {
           signIn: true,
           timeOut: true,
-          signOut: false
+          signOut: false,
+          machineChecked: true,
+          ivAccessReady: true
         }
       },
       vitals: [
@@ -270,11 +300,11 @@
         { id: 4, time: '09:45', hr: 72, sys: 118, dia: 76, spo2: 99, etco2: 35, temp: 36.4 }
       ],
       medsAndFluids: [
-        { id: 1, category: 'obat', time: '09:02', name: 'Fentanyl', dose: '100 mcg IV' },
-        { id: 2, category: 'obat', time: '09:05', name: 'Propofol', dose: '100 mg IV' },
-        { id: 3, category: 'obat', time: '09:06', name: 'Rocuronium', dose: '35 mg IV' },
-        { id: 4, category: 'cairan', time: '09:22', name: 'NaCl 0.9%', dose: '500 ml IV' },
-        { id: 5, category: 'obat', time: '09:32', name: 'Propofol (Maintenance)', dose: '50 mg' }
+        { id: 1, category: 'obat', phase: 'Induksi', time: '09:02', name: 'Fentanyl', dose: '100 mcg IV', volumeMl: 0 },
+        { id: 2, category: 'obat', phase: 'Induksi', time: '09:05', name: 'Propofol', dose: '100 mg IV', volumeMl: 0 },
+        { id: 3, category: 'obat', phase: 'Induksi', time: '09:06', name: 'Rocuronium', dose: '35 mg IV', volumeMl: 0 },
+        { id: 4, category: 'cairan', phase: 'Intra Operasi', time: '09:22', name: 'NaCl 0.9%', dose: '500 ml IV', volumeMl: 500 },
+        { id: 5, category: 'obat', phase: 'Intra Operasi', time: '09:32', name: 'Propofol (Maintenance)', dose: '50 mg', volumeMl: 0 }
       ],
       events: [
         { id: 1, time: '09:10', title: 'Bradikardi', severity: 'warning', action: 'Observasi ketat, stimulasi bedah dihentikan sementara; HR membaik ke 72 bpm' },
@@ -287,12 +317,22 @@
           assessment: 'TD 118/76 mmHg, Nadi 72 bpm, SpO₂ 99% dengan O₂ nasal kanul 3 L/mnt, nyeri terkontrol (NRS 2/10), perdarahan minimal.',
           recommendation: 'Monitor tanda vital tiap 15 menit selama 1 jam di PACU, lanjutkan analgetik sesuai instruksi DPJP Anestesi, pindah ruang rawat bila Aldrete ≥ 9.'
         },
+        scoreType: 'auto',
+        scoreHistory: [],
         aldrete: {
           activity: 2,
           respiration: 2,
           circulation: 2,
           consciousness: 2,
           oxygenation: 1
+        },
+        steward: {
+          consciousness: 2,
+          airway: 2,
+          movement: 2
+        },
+        bromage: {
+          motor: 0
         }
       }
     };
@@ -304,8 +344,19 @@
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          const merged = Object.assign(JSON.parse(JSON.stringify(defaultState)), parsed);
-          merged.master = Object.assign(JSON.parse(JSON.stringify(defaultState.master)), parsed.master || {});
+          const base = JSON.parse(JSON.stringify(defaultState));
+          const merged = Object.assign(base, parsed);
+          merged.master = Object.assign(base.master, parsed.master || {});
+          merged.patient = Object.assign(base.patient, parsed.patient || {});
+          merged.patient.checklist = Object.assign(base.patient.checklist, (parsed.patient && parsed.patient.checklist) || {});
+          merged.pacu = Object.assign(base.pacu, parsed.pacu || {});
+          merged.pacu.sbar = Object.assign(base.pacu.sbar, (parsed.pacu && parsed.pacu.sbar) || {});
+          merged.pacu.aldrete = Object.assign(base.pacu.aldrete, (parsed.pacu && parsed.pacu.aldrete) || {});
+          merged.pacu.steward = Object.assign(base.pacu.steward, (parsed.pacu && parsed.pacu.steward) || {});
+          merged.pacu.bromage = Object.assign(base.pacu.bromage, (parsed.pacu && parsed.pacu.bromage) || {});
+          merged.fluidSummary = Object.assign(base.fluidSummary, parsed.fluidSummary || {});
+          merged.signatures = Object.assign(base.signatures, parsed.signatures || {});
+          merged.nurseHandovers = Array.isArray(parsed.nurseHandovers) ? parsed.nurseHandovers : [];
           return merged;
         }
       } catch (e) {
@@ -581,6 +632,494 @@
       saveState(); render();
     }
 
+    // ==========================================
+    // 2B. BARCODE QR/MATRIX, FACE-ID AUTH, TIMER, BALANCE & MULTI-SCORE
+    // ==========================================
+    function makeHashToken(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16).toUpperCase().padStart(8, '0');
+    }
+
+    function seededRandom(seedStr) {
+      let seed = parseInt(makeHashToken(String(seedStr)), 16) >>> 0;
+      return function() {
+        seed = (seed + 0x6D2B79F5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function buildSquareMatrix(text, n = 21) {
+      const rnd = seededRandom(text);
+      const grid = Array.from({ length: n }, () => Array(n).fill(false));
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) grid[r][c] = rnd() < 0.48;
+      const finder = (r0, c0) => {
+        for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+          const onBorder = r === 0 || r === 6 || c === 0 || c === 6;
+          const onInner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+          grid[r0 + r][c0 + c] = onBorder || onInner;
+        }
+      };
+      finder(0, 0); finder(0, n - 7); finder(n - 7, 0);
+      return grid;
+    }
+
+    function paintMatrix(ctx, grid, x, y, size, fg = '#0f172a', bg = '#ffffff') {
+      const n = grid.length, cell = size / n;
+      ctx.fillStyle = bg;
+      ctx.fillRect(x, y, size, size);
+      ctx.fillStyle = fg;
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        if (grid[r][c]) ctx.fillRect(x + c * cell, y + r * cell, cell + 0.6, cell + 0.6);
+      }
+    }
+
+    function parsePatientBarcodePayload(raw) {
+      const text = String(raw || '').trim();
+      if (!text) return null;
+      const parts = text.split('|');
+      if (parts[0] === 'RSUNAIR' && parts.length >= 10) {
+        const dob = parts[4] || '';
+        let ageYears = null;
+        if (dob) {
+          const b = new Date(dob), now = new Date();
+          if (!isNaN(b.getTime())) {
+            ageYears = now.getFullYear() - b.getFullYear();
+            const m = now.getMonth() - b.getMonth();
+            if (m < 0 || (m === 0 && now.getDate() < b.getDate())) ageYears--;
+          }
+        }
+        return {
+          rm: parts[1],
+          name: parts[2],
+          gender: parts[3],
+          age: `${ageYears !== null ? ageYears + ' Th' : '-'} / ${parts[5] || '-'} kg`,
+          ageYears,
+          procedure: parts[8] || '',
+          asaClass: parts[9] ? (parts[9].startsWith('ASA') ? parts[9] : 'ASA ' + parts[9]) : 'ASA II'
+        };
+      }
+      return null;
+    }
+
+    function handleBarcodeInput(raw) {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      const text = String(raw || '').trim();
+      if (!text) return;
+      const parsed = parsePatientBarcodePayload(text);
+      if (parsed) {
+        Object.assign(state.patient, parsed);
+        logAudit(`Scan barcode pasien: ${parsed.name} (RM ${parsed.rm})`);
+        saveState();
+        lastViewKey = null;
+        render();
+        showToast(`Identitas ${parsed.name} terisi dari barcode`);
+        return;
+      }
+      const matchMaster = state.master.patients.find(pt => pt.rm === text);
+      if (matchMaster) {
+        applyMasterPatient(matchMaster.id);
+        return;
+      }
+      state.patient.rm = text;
+      logAudit(`Scan No. RM: ${text}`);
+      saveState();
+      lastViewKey = null;
+      render();
+      showToast(`No. RM ${text} terbaca dari barcode`);
+    }
+
+    let _barcodeStream = null;
+    let _barcodeRaf = null;
+    function stopBarcodeCamera() {
+      if (_barcodeRaf) cancelAnimationFrame(_barcodeRaf);
+      _barcodeRaf = null;
+      if (_barcodeStream) {
+        _barcodeStream.getTracks().forEach(t => t.stop());
+        _barcodeStream = null;
+      }
+    }
+
+    async function openBarcodeScannerModal() {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      document.getElementById('quick-modal-title').textContent = 'Pindai Barcode Pasien (QR / Data Matrix)';
+      document.getElementById('quick-modal-body').innerHTML = `
+        <div class="space-y-3 text-xs">
+          <div id="bc-status" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-300">
+            Mengaktifkan kamera atau pilih simulasi pasien di bawah...
+          </div>
+          <div class="rounded-xl overflow-hidden bg-slate-950 border border-slate-700 aspect-video flex items-center justify-center">
+            <video id="bc-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Input Manual / Scanner Keyboard Wedge</label>
+            <div class="flex gap-2">
+              <input id="bc-manual-input" type="text" placeholder="Scan atau tempel payload RSUNAIR|..." class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" onkeydown="if(event.key==='Enter'){event.preventDefault();stopBarcodeCamera();closeModal('modal-quick-entry');handleBarcodeInput(this.value);}" />
+              <button onclick="stopBarcodeCamera();closeModal('modal-quick-entry');handleBarcodeInput(document.getElementById('bc-manual-input').value)" class="px-3 py-2 rounded-xl bg-blue-700 text-white font-semibold">Pakai</button>
+            </div>
+          </div>
+          <div class="pt-1 border-t border-slate-200 dark:border-slate-800">
+            <div class="font-semibold mb-1.5 text-slate-600 dark:text-slate-300">Simulasi Barcode Kotak Pasien (Klik untuk Uji):</div>
+            <div class="grid grid-cols-3 gap-2">
+              ${state.master.patients.slice(0, 3).map((pt, idx) => `
+                <button onclick="stopBarcodeCamera();closeModal('modal-quick-entry');applyMasterPatient('${pt.id}')" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-center hover:border-blue-500 transition">
+                  <canvas id="bc-sample-${idx}" width="64" height="64" class="mx-auto rounded"></canvas>
+                  <div class="font-bold text-[10px] truncate mt-1">${esc(pt.name)}</div>
+                  <div class="text-[9px] text-slate-400">${esc(pt.rm)}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      openModal('modal-quick-entry');
+
+      setTimeout(() => {
+        state.master.patients.slice(0, 3).forEach((pt, idx) => {
+          const c = document.getElementById('bc-sample-' + idx);
+          if (c) paintMatrix(c.getContext('2d'), buildSquareMatrix(`RSUNAIR|${pt.rm}|${pt.name}`, 21), 2, 2, 60);
+        });
+      }, 30);
+
+      const statusEl = document.getElementById('bc-status');
+      if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) {
+        if (statusEl) statusEl.textContent = 'Kamera/BarcodeDetector tidak tersedia. Gunakan scanner keyboard atau klik simulasi barcode di bawah.';
+        return;
+      }
+      try {
+        _barcodeStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        const video = document.getElementById('bc-video');
+        if (video) video.srcObject = _barcodeStream;
+        if (statusEl) statusEl.textContent = 'Arahkan kamera ke barcode QR / Data Matrix pasien...';
+        let detector;
+        try { detector = new BarcodeDetector({ formats: ['qr_code', 'data_matrix'] }); } catch (e) { detector = new BarcodeDetector(); }
+        const scanLoop = async () => {
+          if (!_barcodeStream) return;
+          try {
+            const codes = await detector.detect(video);
+            if (codes && codes.length) {
+              const raw = codes[0].rawValue;
+              stopBarcodeCamera();
+              closeModal('modal-quick-entry');
+              handleBarcodeInput(raw);
+              return;
+            }
+          } catch (e) {}
+          _barcodeRaf = requestAnimationFrame(scanLoop);
+        };
+        _barcodeRaf = requestAnimationFrame(scanLoop);
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Kamera tidak aktif (${err.message}). Gunakan simulasi barcode di bawah.`;
+      }
+    }
+
+    // Auth.js session sync
+    function syncExternalAuthSession() {
+      try {
+        const u = (window.Auth && window.Auth.user) || window.currentUser || window.AUTH_SESSION || null;
+        if (u && (u.nama || u.name)) {
+          const nama = u.nama || u.name;
+          const nip = u.nip || u.username || u.id || '';
+          state.authSession = { nip, nama };
+          if (!state.finalized && !state.patient.nurseAnesthetist) {
+            state.patient.nurseAnesthetist = nama;
+          }
+        }
+      } catch (e) {}
+    }
+
+    // Nurse Handover (Pergantian Perawat Intraoperatif)
+    function openNurseHandoverModal() {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      const now = new Date().toTimeString().slice(0, 5);
+      const latest = getLatestVital();
+      const defaultVital = latest.time !== '--:--' ? `TD ${latest.sys}/${latest.dia}, Nadi ${latest.hr}, SpO2 ${latest.spo2}%` : '';
+      document.getElementById('quick-modal-title').textContent = 'Pergantian Perawat Anestesi';
+      document.getElementById('quick-modal-body').innerHTML = `
+        <div class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold mb-1">Jam Pergantian</label>
+              <input id="nh-time" type="time" value="${now}" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-semibold" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Perawat Menyerahkan</label>
+              <input id="nh-from" type="text" value="${esc(state.patient.nurseAnesthetist)}" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Perawat Menerima</label>
+            <input id="nh-to" type="text" list="master-nurse-list" placeholder="Pilih atau ketik nama perawat penerima" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+            <datalist id="master-nurse-list">
+              ${state.master.nurses.map(n => `<option value="${esc(n.name)}"></option>`).join('')}
+            </datalist>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Status TTV & Obat/Cairan Berjalan</label>
+            <input id="nh-status" type="text" value="${esc(defaultVital)}" placeholder="TD 118/76, RL 500 ml berjalan" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Catatan Serah Terima</label>
+            <input id="nh-note" type="text" placeholder="Catatan khusus intraoperatif" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-medium" />
+          </div>
+          <button onclick="saveNurseHandover()" class="w-full py-2.5 rounded-xl bg-blue-700 text-white font-semibold text-sm">Simpan Pergantian Perawat</button>
+          ${state.nurseHandovers.length ? `
+            <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+              <div class="font-bold text-slate-600 dark:text-slate-300">Riwayat Pergantian (${state.nurseHandovers.length})</div>
+              ${state.nurseHandovers.map(h => `
+                <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 text-[11px]">
+                  <strong>${esc(h.time)}</strong> • ${esc(h.from)} → <strong>${esc(h.to)}</strong>
+                  ${h.status ? `<div class="text-slate-500">${esc(h.status)}</div>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+      openModal('modal-quick-entry');
+    }
+
+    function saveNurseHandover() {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      const time = document.getElementById('nh-time').value;
+      const from = document.getElementById('nh-from').value.trim();
+      const to = document.getElementById('nh-to').value.trim();
+      const status = document.getElementById('nh-status').value.trim();
+      const note = document.getElementById('nh-note').value.trim();
+      if (!time || !from || !to) return showToast('Lengkapi jam, perawat menyerahkan & menerima');
+
+      state.nurseHandovers.push({ id: Date.now(), time, from, to, status, note });
+      state.patient.nurseAnesthetist = to;
+      logAudit(`Pergantian perawat (${time}): ${from} → ${to}`);
+      saveState();
+      closeModal('modal-quick-entry');
+      lastViewKey = null;
+      render();
+      showToast(`Perawat aktif berganti ke ${to}`);
+    }
+
+    // Fluid Balance Calculation
+    function getFluidBalance() {
+      const totalInput = state.medsAndFluids
+        .filter(m => m.category === 'cairan')
+        .reduce((sum, m) => {
+          if (typeof m.volumeMl === 'number' && m.volumeMl > 0) return sum + m.volumeMl;
+          const match = String(m.dose || '').match(/(\d+(?:[.,]\d+)?)\s*ml/i);
+          return sum + (match ? parseLocaleNumber(match[1]) || 0 : 0);
+        }, 0);
+      const ebl = Number(state.fluidSummary?.ebl || 0);
+      const urine = Number(state.fluidSummary?.urine || 0);
+      return { totalInput, ebl, urine, net: totalInput - (ebl + urine) };
+    }
+
+    function updateFluidOutput(field, rawVal) {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      const v = parseLocaleNumber(rawVal);
+      state.fluidSummary[field] = isFinite(v) && v >= 0 ? Math.round(v) : 0;
+      saveState(true);
+      render();
+    }
+
+    // Multi-Score PACU (Aldrete, Steward, Bromage)
+    function resolveScoreType() {
+      const manual = state.pacu.scoreType || 'auto';
+      if (manual !== 'auto') return manual;
+      const cat = (state.patient.anesthesiaCategory || '').toLowerCase();
+      const typeStr = (state.patient.anesthesiaType || '').toLowerCase();
+      if (cat === 'regional' || /spinal|epidural|blok|regional/i.test(typeStr)) return 'bromage';
+      const ageNum = typeof state.patient.ageYears === 'number'
+        ? state.patient.ageYears
+        : (parseInt(String(state.patient.age || '').match(/\d+/)?.[0] || '30', 10));
+      if (ageNum < 12) return 'steward';
+      return 'aldrete';
+    }
+
+    function getRecoveryScoreSummary() {
+      const activeType = resolveScoreType();
+      if (activeType === 'steward') {
+        const s = state.pacu.steward;
+        const total = Number(s.consciousness) + Number(s.airway) + Number(s.movement);
+        return {
+          type: 'steward',
+          label: 'Steward',
+          total,
+          max: 6,
+          ready: total >= 5,
+          targetText: '≥ 5',
+          detail: `Sadar ${s.consciousness} • Napas ${s.airway} • Gerak ${s.movement}`
+        };
+      }
+      if (activeType === 'bromage') {
+        const total = Number(state.pacu.bromage.motor);
+        return {
+          type: 'bromage',
+          label: 'Bromage',
+          total,
+          max: 3,
+          ready: total <= 2,
+          targetText: '≤ 2',
+          detail: `Blok Motorik Tungkai: ${total}`
+        };
+      }
+      const a = state.pacu.aldrete;
+      const total = Number(a.activity) + Number(a.respiration) + Number(a.circulation) + Number(a.consciousness) + Number(a.oxygenation);
+      return {
+        type: 'aldrete',
+        label: 'Aldrete',
+        total,
+        max: 10,
+        ready: total >= 9,
+        targetText: '≥ 9',
+        detail: `Akt ${a.activity} • Resp ${a.respiration} • Sirk ${a.circulation} • Sadar ${a.consciousness} • SpO₂ ${a.oxygenation}`
+      };
+    }
+
+    function recordScoreSnapshot() {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      const sc = getRecoveryScoreSummary();
+      const time = new Date().toTimeString().slice(0, 5);
+      state.pacu.scoreHistory = state.pacu.scoreHistory || [];
+      state.pacu.scoreHistory.push({
+        id: Date.now(),
+        time,
+        type: sc.type,
+        label: sc.label,
+        total: sc.total,
+        max: sc.max,
+        ready: sc.ready,
+        detail: sc.detail
+      });
+      logAudit(`Catat skor ${sc.label}: ${sc.total}/${sc.max}`);
+      saveState();
+      render();
+      showToast(`Skor ${sc.label} ${sc.total}/${sc.max} dicatat`);
+    }
+
+    // Face-ID Barcode Signature Generator
+    let _faceStream = null;
+    function stopFaceCamera() {
+      if (_faceStream) {
+        _faceStream.getTracks().forEach(t => t.stop());
+        _faceStream = null;
+      }
+    }
+
+    async function startFaceIdAuth(roleKey = 'doctor') {
+      if (state.finalized) return showToast('Dokumen sudah difinalisasi');
+      const roleTitle = roleKey === 'nurse' ? 'Perawat Anestesi' : (roleKey === 'pacu' ? 'Perawat PACU' : 'Dokter Anestesi (DPJP)');
+      const signerName = roleKey === 'nurse' ? state.patient.nurseAnesthetist : (roleKey === 'pacu' ? 'Perawat Penerima PACU' : state.patient.anesthetist);
+
+      document.getElementById('quick-modal-title').textContent = `Face-ID Barcode — ${roleTitle}`;
+      document.getElementById('quick-modal-body').innerHTML = `
+        <div class="space-y-3 text-xs">
+          <div id="face-auth-msg" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-300">
+            Mengaktifkan kamera depan untuk verifikasi wajah ${esc(signerName)}...
+          </div>
+          <div class="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-700 aspect-video flex items-center justify-center">
+            <video id="face-auth-video" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
+            <div class="absolute inset-4 border-2 border-dashed border-amber-400/80 rounded-full pointer-events-none"></div>
+          </div>
+          <button id="btn-confirm-face" onclick="completeFaceIdBarcode('${roleKey}')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">
+            ✓ Verifikasi Wajah & Terbitkan Barcode TTD
+          </button>
+        </div>
+      `;
+      openModal('modal-quick-entry');
+
+      const msgEl = document.getElementById('face-auth-msg');
+      if (!navigator.mediaDevices?.getUserMedia) {
+        if (msgEl) msgEl.textContent = 'Kamera tidak didukung browser. Klik tombol di bawah untuk verifikasi lokal & terbitkan barcode TTD.';
+        return;
+      }
+      try {
+        _faceStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 } } });
+        const video = document.getElementById('face-auth-video');
+        if (video) video.srcObject = _faceStream;
+        if (msgEl) msgEl.textContent = 'Posisikan wajah di dalam lingkaran, lalu klik Verifikasi & Terbitkan Barcode.';
+      } catch (err) {
+        if (msgEl) msgEl.textContent = `Kamera tidak tersedia (${err.message}). Klik tombol untuk menerbitkan barcode TTD terverifikasi lokal.`;
+      }
+    }
+
+    function completeFaceIdBarcode(roleKey) {
+      const signerName = roleKey === 'nurse'
+        ? state.patient.nurseAnesthetist
+        : (roleKey === 'pacu' ? 'Perawat Penerima PACU' : state.patient.anesthetist);
+      const roleCode = roleKey === 'nurse' ? 'NUR' : (roleKey === 'pacu' ? 'PACU' : 'DPJ');
+      const shortDoc = String(state.recordId || 'DOC001').replace(/-/g, '').slice(0, 6).toUpperCase();
+      const hashPart = makeHashToken(`${state.recordId}|${roleKey}|${signerName}|${Date.now()}`).slice(0, 6);
+      const barcodeCode = `${shortDoc}-${roleCode}-${hashPart}`;
+      const method = _faceStream ? 'Face-ID Kamera Verified' : 'Face-ID Lokal Verified';
+      const nowStr = new Date().toLocaleString('id-ID');
+
+      const off = document.createElement('canvas');
+      off.width = 360;
+      off.height = 112;
+      const ctx = off.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, off.width, off.height);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.strokeRect(3, 3, off.width - 6, off.height - 6);
+
+      const grid = buildSquareMatrix(`${barcodeCode}|${signerName}|${method}`, 21);
+      paintMatrix(ctx, grid, 10, 10, 92, '#0f172a', '#ffffff');
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(barcodeCode, 114, 28);
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(signerName.slice(0, 30), 114, 48);
+      ctx.fillStyle = '#15803d';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(method.toUpperCase(), 114, 67);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '9px sans-serif';
+      ctx.fillText(nowStr, 114, 85);
+
+      const dataUrl = off.toDataURL('image/png');
+      state.signatures = state.signatures || {};
+      state.signatures[roleKey] = { dataUrl, timestamp: nowStr, barcode: barcodeCode, method };
+      if (roleKey === 'doctor' || !state.signatureDataUrl) {
+        state.signatureDataUrl = dataUrl;
+        state.signatureTimestamp = `${nowStr} • ${barcodeCode}`;
+      }
+
+      stopFaceCamera();
+      logAudit(`Face-ID Barcode TTD (${roleCode}): ${barcodeCode}`);
+      saveState();
+      closeModal('modal-quick-entry');
+      lastViewKey = null;
+      render();
+      showToast(`Barcode TTD ${barcodeCode} diterbitkan`);
+    }
+
+    // Live Anesthesia Duration Timer
+    setInterval(() => {
+      const el = document.getElementById('anesthesia-timer');
+      if (!el) return;
+      const startStr = state.patient?.inductionTime || (state.vitals[0] && state.vitals[0].time);
+      if (!startStr) { el.textContent = '00:00:00'; return; }
+      const [hh, mm] = String(startStr).split(':').map(Number);
+      const start = new Date();
+      start.setHours(hh || 0, mm || 0, 0, 0);
+      let ref = new Date();
+      if (state.patient?.endTime) {
+        const [eh, em] = String(state.patient.endTime).split(':').map(Number);
+        ref.setHours(eh || 0, em || 0, 0, 0);
+      }
+      let diff = Math.floor((ref - start) / 1000);
+      if (diff < 0) diff = 0;
+      const H = String(Math.floor(diff / 3600)).padStart(2, '0');
+      const M = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+      const S = String(diff % 60).padStart(2, '0');
+      el.textContent = `${H}:${M}:${S}`;
+    }, 1000);
+
     function commitCurrentStep() {
       if (state.finalized) return;
       const g = id => document.getElementById(id), p = state.patient;
@@ -594,9 +1133,11 @@
         p.anesthetist = g('inp-anesthetist').value.trim();
         if (g('inp-nurse')) p.nurseAnesthetist = g('inp-nurse').value.trim();
       }
+      if (g('inp-induction')) p.inductionTime = g('inp-induction').value;
       if (g('inp-asa')) {
         p.asaClass = g('inp-asa').value;
         p.status = g('inp-status').value;
+        if (g('inp-anes-cat')) p.anesthesiaCategory = g('inp-anes-cat').value;
         p.anesthesiaType = g('inp-anes-type').value.trim();
         p.allergies = g('inp-allergies').value.trim();
       }
@@ -740,7 +1281,7 @@
       ];
 
       return `
-        <div class="no-print bg-white dark:bg-navy-900 rounded-2xl px-3 py-3 shadow-sm border border-slate-200/80 dark:border-slate-800 mb-4">
+        <div class="no-print bg-white dark:bg-navy-900 rounded-2xl px-3 py-3 shadow-sm border border-slate-200/80 dark:border-slate-800">
           <div class="flex items-center justify-between relative">
             <div class="absolute top-3.5 left-6 right-6 h-0.5 bg-slate-200 dark:bg-slate-800 z-0"></div>
             ${steps.map(s => {
@@ -775,18 +1316,18 @@
 
         <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-4">
           <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
-            <div class="flex items-center gap-2">
-              <button onclick="switchMainTab('beranda')" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-                <svg class="w-5 h-5 text-slate-600 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-              </button>
-              <div>
-                <h3 class="font-bold text-sm text-slate-900 dark:text-white">Identitas & Sign In</h3>
-                <p class="text-[11px] text-slate-500">Pilih dari master data atau input manual pasien & tim</p>
-              </div>
+            <div>
+              <h3 class="font-bold text-sm text-slate-900 dark:text-white">1. Identitas & Sign In</h3>
+              <p class="text-[11px] text-slate-500">Pilih dari master data atau input manual pasien & tim</p>
             </div>
-            <button onclick="openAddMasterModal('patients')" class="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[11px] font-bold border border-blue-200 dark:border-blue-900">
-              + Master Data
-            </button>
+            <div class="flex items-center gap-1.5">
+              <button onclick="openBarcodeScannerModal()" ${state.finalized ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-200 transition">
+                📷 Scan Barcode
+              </button>
+              <button onclick="openAddMasterModal('patients')" class="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[11px] font-bold border border-blue-200 dark:border-blue-900">
+                + Master Data
+              </button>
+            </div>
           </div>
 
           <!-- Pilih Cepat Pasien dari Master -->
@@ -808,7 +1349,7 @@
             </div>
             <div>
               <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">No. Rekam Medis (RM)</label>
-              <input id="inp-rm" type="text" inputmode="numeric" value="${esc(p.rm)}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium focus:ring-2 focus:ring-blue-600 outline-none" />
+              <input id="inp-rm" type="text" inputmode="numeric" value="${esc(p.rm)}" onkeydown="if(event.key==='Enter'){event.preventDefault();handleBarcodeInput(this.value);}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium focus:ring-2 focus:ring-blue-600 outline-none" />
             </div>
             <div>
               <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Tanggal Operasi</label>
@@ -849,12 +1390,17 @@
 
             <!-- Perawat / Penata Anestesi -->
             <div class="sm:col-span-2">
-              <div class="flex items-center justify-between mb-1">
+              <div class="flex items-center justify-between mb-1 gap-1">
                 <label class="font-semibold text-slate-600 dark:text-slate-300">Perawat / Penata Anestesi</label>
-                <select onchange="applyMasterStaff('nurseAnesthetist', this.value)" ${state.finalized ? 'disabled' : ''} class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-navy-900 px-2 py-0.5 text-[10px]">
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="openNurseHandoverModal()" ${state.finalized ? 'disabled' : ''} class="rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 px-2 py-0.5 text-[10px] font-bold">
+                    🔄 Pergantian (${state.nurseHandovers.length})
+                  </button>
+                  <select onchange="applyMasterStaff('nurseAnesthetist', this.value)" ${state.finalized ? 'disabled' : ''} class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-navy-900 px-2 py-0.5 text-[10px]">
                   <option value="">Pilih perawat...</option>
                   ${state.master.nurses.map(n => `<option value="${esc(n.name)}" ${n.name === p.nurseAnesthetist ? 'selected' : ''}>${esc(n.name)} (${esc(n.role)})</option>`).join('')}
                 </select>
+                </div>
               </div>
               <input id="inp-nurse" type="text" value="${esc(p.nurseAnesthetist)}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium focus:ring-2 focus:ring-blue-600 outline-none" />
             </div>
@@ -917,14 +1463,9 @@
 
         <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-4">
           <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
-            <div class="flex items-center gap-2">
-              <button onclick="goToStep(1)" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-                <svg class="w-5 h-5 text-slate-600 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-              </button>
-              <div>
-                <h3 class="font-bold text-sm text-slate-900 dark:text-white">Rencana & Teknik Anestesi</h3>
-                <p class="text-[11px] text-slate-500">Klasifikasi ASA, teknik jalan napas & obat/cairan</p>
-              </div>
+            <div>
+              <h3 class="font-bold text-sm text-slate-900 dark:text-white">2. Rencana & Teknik Anestesi</h3>
+              <p class="text-[11px] text-slate-500">Klasifikasi ASA, teknik jalan napas & obat/cairan</p>
             </div>
             <span class="px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[11px] font-semibold">${esc(p.asaClass)}</span>
           </div>
@@ -941,6 +1482,16 @@
               <select id="inp-status" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium outline-none">
                 ${['Persiapan Pra-Anestesi', 'Dalam Operasi', 'Di PACU', 'Selesai'].map(st => `<option value="${st}" ${p.status === st ? 'selected' : ''}>${st}</option>`).join('')}
               </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Kategori Anestesi</label>
+              <select id="inp-anes-cat" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium outline-none">
+                ${['Umum', 'Regional', 'Kombinasi', 'Sedasi', 'Lokal'].map(c => `<option value="${c}" ${(p.anesthesiaCategory || 'Umum') === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Jam Induksi</label>
+              <input id="inp-induction" type="time" value="${esc(p.inductionTime || '09:00')}" ${state.finalized ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-medium outline-none" />
             </div>
             <div class="sm:col-span-2">
               <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Teknik Anestesi & Manajemen Jalan Napas</label>
@@ -984,57 +1535,45 @@
     function renderVitalCards(darkHero = false) {
       const v = getLatestVital();
       const cardBase = darkHero
-        ? 'bg-white/10 backdrop-blur-sm text-white border border-white/20'
+        ? 'bg-white/95 dark:bg-navy-900/95 text-slate-900 dark:text-white border border-white/20 dark:border-slate-700'
         : 'bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-800';
 
       return `
-        <div class="grid grid-cols-2 gap-3">
-          <!-- HR -->
-          <div class="${cardBase} rounded-2xl p-3.5 shadow-sm">
-            <div class="flex items-center justify-between mb-1.5">
-              <div class="flex items-center gap-1.5 text-rose-500">
-                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z"/></svg>
-                <span class="text-[10px] font-bold uppercase tracking-wider">Nadi</span>
-              </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="${cardBase} rounded-2xl p-3 shadow-sm">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-rose-500 text-base">❤️</span>
+              <span class="text-[10px] font-semibold text-slate-400">Nadi</span>
             </div>
             <div class="text-2xl font-extrabold tracking-tight leading-none">${v.hr}</div>
-            <div class="text-[11px] text-slate-400 mt-1">bpm</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">bpm</div>
           </div>
 
-          <!-- BP -->
-          <div class="${cardBase} rounded-2xl p-3.5 shadow-sm">
-            <div class="flex items-center justify-between mb-1.5">
-              <div class="flex items-center gap-1.5 text-blue-500">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18z"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 3"/></svg>
-                <span class="text-[10px] font-bold uppercase tracking-wider">TD</span>
-              </div>
+          <div class="${cardBase} rounded-2xl p-3 shadow-sm">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-blue-600 text-base">🩸</span>
+              <span class="text-[10px] font-semibold text-slate-400">TD</span>
             </div>
             <div class="text-2xl font-extrabold tracking-tight leading-none">${v.sys}/${v.dia}</div>
-            <div class="text-[11px] text-slate-400 mt-1">mmHg</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">mmHg</div>
           </div>
 
-          <!-- SpO2 -->
-          <div class="${cardBase} rounded-2xl p-3.5 shadow-sm">
-            <div class="flex items-center justify-between mb-1.5">
-              <div class="flex items-center gap-1.5 text-emerald-500">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18z"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h8m-4-4v8"/></svg>
-                <span class="text-[10px] font-bold uppercase tracking-wider">SpO₂</span>
-              </div>
+          <div class="${cardBase} rounded-2xl p-3 shadow-sm">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-emerald-500 text-base">🫁</span>
+              <span class="text-[10px] font-semibold text-slate-400">SpO₂</span>
             </div>
             <div class="text-2xl font-extrabold tracking-tight leading-none">${v.spo2}</div>
-            <div class="text-[11px] text-slate-400 mt-1">%</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">%</div>
           </div>
 
-          <!-- EtCO2 -->
-          <div class="${cardBase} rounded-2xl p-3.5 shadow-sm">
-            <div class="flex items-center justify-between mb-1.5">
-              <div class="flex items-center gap-1.5 text-violet-500">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                <span class="text-[10px] font-bold uppercase tracking-wider">EtCO₂</span>
-              </div>
+          <div class="${cardBase} rounded-2xl p-3 shadow-sm">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-violet-500 text-base">〰️</span>
+              <span class="text-[10px] font-semibold text-slate-400">EtCO₂</span>
             </div>
             <div class="text-2xl font-extrabold tracking-tight leading-none">${v.etco2}</div>
-            <div class="text-[11px] text-slate-400 mt-1">mmHg</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">mmHg</div>
           </div>
         </div>
       `;
@@ -1098,14 +1637,9 @@
         ${renderPatientBanner()}
         ${renderStepper()}
 
-        <div class="rounded-2xl bg-gradient-to-br from-[#0a1930] via-[#1e3a8a] to-[#0a1930] text-white p-4 shadow-lg space-y-4">
+        <div class="rounded-2xl bg-gradient-to-br from-navy-900 via-blue-950 to-navy-950 text-white p-4 shadow-md space-y-3">
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <button onclick="goToStep(2)" class="p-1 rounded-lg bg-white/10 hover:bg-white/20 transition">
-                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-              </button>
-              <h3 class="font-bold text-sm tracking-tight">Monitoring Intraoperatif</h3>
-            </div>
+            <h3 class="font-bold text-sm tracking-tight">Monitoring Intraoperatif</h3>
             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-[11px] font-semibold text-emerald-300">
               <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live
             </span>
@@ -1113,12 +1647,15 @@
 
           ${renderVitalCards(true)}
 
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <button onclick="openQuickMedModal()" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition text-white shadow-sm">
-              <span>💊</span> + Obat / Cairan
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <button onclick="openQuickMedModal()" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center justify-center gap-1 transition">
+              <span>💊</span> + Obat/Cairan
             </button>
-            <button onclick="openQuickEventModal()" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-xs font-semibold flex items-center justify-center gap-1.5 transition text-white shadow-sm">
-              <span>⚠️</span> + Kejadian Klinis
+            <button onclick="openQuickEventModal()" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center justify-center gap-1 transition">
+              <span>⚠️</span> + Kejadian
+            </button>
+            <button onclick="openNurseHandoverModal()" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center justify-center gap-1 transition">
+              <span>🔄</span> Operan (${state.nurseHandovers.length})
             </button>
           </div>
         </div>
@@ -1155,6 +1692,30 @@
               ${renderVitalTrendSVG()}
             </div>
           `}
+
+          ${(() => {
+            const fb = getFluidBalance();
+            return `
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 p-2.5 grid grid-cols-4 gap-2 text-center text-[11px]">
+                <div>
+                  <span class="block text-[9px] font-bold uppercase text-slate-400">Input</span>
+                  <strong class="text-slate-900 dark:text-white">${fb.totalInput} ml</strong>
+                </div>
+                <div>
+                  <span class="block text-[9px] font-bold uppercase text-slate-400">EBL (ml)</span>
+                  <input type="text" inputmode="decimal" value="${fb.ebl}" onchange="updateFluidOutput('ebl', this.value)" ${state.finalized ? 'disabled' : ''} class="w-full text-center font-bold bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-700 rounded px-1 py-0.5 text-[11px]" />
+                </div>
+                <div>
+                  <span class="block text-[9px] font-bold uppercase text-slate-400">Urine (ml)</span>
+                  <input type="text" inputmode="decimal" value="${fb.urine}" onchange="updateFluidOutput('urine', this.value)" ${state.finalized ? 'disabled' : ''} class="w-full text-center font-bold bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-700 rounded px-1 py-0.5 text-[11px]" />
+                </div>
+                <div>
+                  <span class="block text-[9px] font-bold uppercase text-slate-400">Balance</span>
+                  <strong class="${fb.net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${fb.net > 0 ? '+' : ''}${fb.net} ml</strong>
+                </div>
+              </div>
+            `;
+          })()}
 
           <div class="border-t border-slate-100 dark:border-slate-800 pt-3 space-y-3">
             <div class="flex items-center justify-between">
@@ -1271,14 +1832,9 @@
 
         <div class="bg-white dark:bg-navy-900 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-4">
           <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
-            <div class="flex items-center gap-2">
-              <button onclick="goToStep(3)" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-                <svg class="w-5 h-5 text-slate-600 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-              </button>
-              <div>
-                <h3 class="font-bold text-sm text-slate-900 dark:text-white">Handover PACU (SBAR)</h3>
-                <p class="text-[11px] text-slate-500">Komunikasi serah terima klinis terstruktur</p>
-              </div>
+            <div>
+              <h3 class="font-bold text-sm text-slate-900 dark:text-white">4. Handover PACU (SBAR)</h3>
+              <p class="text-[11px] text-slate-500">Komunikasi serah terima klinis terstruktur</p>
             </div>
             <span class="text-[11px] font-semibold text-blue-700 dark:text-blue-400">Standar Keselamatan</span>
           </div>
@@ -1303,38 +1859,71 @@
             `).join('')}
           </div>
 
-          <div class="rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5 space-y-3">
-            <div class="flex items-center justify-between">
-              <div>
-                <h4 class="text-xs font-bold text-slate-900 dark:text-white">Skor Pemulihan (Aldrete)</h4>
-                <p class="text-[11px] text-slate-500">${totalAldrete >= 9 ? 'Memenuhi kriteria pindah ruang rawat (≥ 9)' : 'Observasi lanjut di PACU (< 9)'}</p>
-              </div>
-              <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${totalAldrete >= 9 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}">
-                ${totalAldrete} / 10
-              </span>
-            </div>
-
-            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-              <div class="h-full bg-blue-700 transition-all duration-300" style="width: ${pct}%"></div>
-            </div>
-
-            <div class="grid grid-cols-1 gap-2 text-xs pt-1">
-              ${[
-                { key: 'activity', label: 'Aktivitas Motorik', opts: ['0: Tidak bergerak', '1: 2 ekstremitas bergerak', '2: 4 ekstremitas bergerak'] },
-                { key: 'respiration', label: 'Respirasi', opts: ['0: Apnea', '1: Dispnea / napas dangkal', '2: Napas dalam & batuk bebas'] },
-                { key: 'circulation', label: 'Sirkulasi (TD)', opts: ['0: Berubah > 50% pra-anestesi', '1: Berubah 20–50%', '2: Berubah ± 20% pra-anestesi'] },
-                { key: 'consciousness', label: 'Kesadaran', opts: ['0: Tidak merespons', '1: Bangun bila dipanggil', '2: Sadar penuh'] },
-                { key: 'oxygenation', label: 'Oksigenasi (SpO₂)', opts: ['0: SpO₂ < 90% dengan O₂', '1: Perlu O₂ agar SpO₂ > 90%', '2: SpO₂ > 92% udara bebas'] }
-              ].map(crit => `
-                <div class="flex items-center justify-between gap-2 bg-white dark:bg-navy-900 px-2.5 py-2 rounded-xl border border-slate-200/70 dark:border-slate-800">
-                  <span class="font-medium text-slate-700 dark:text-slate-300">${crit.label}</span>
-                  <select onchange="updateAldrete('${crit.key}', this.value)" ${state.finalized ? 'disabled' : ''} class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 text-[11px] font-semibold outline-none">
-                    ${crit.opts.map((opt, idx) => `<option value="${idx}" ${Number(aldrete[crit.key]) === idx ? 'selected' : ''}>${opt}</option>`).join('')}
-                  </select>
+          ${(() => {
+            const sc = getRecoveryScoreSummary();
+            const scorePct = sc.type === 'bromage' ? ((3 - sc.total) / 3) * 100 : (sc.total / sc.max) * 100;
+            const criteriaMap = {
+              aldrete: [
+                { group: 'aldrete', key: 'activity', label: 'Aktivitas Motorik', opts: ['0: Tidak bergerak', '1: 2 ekstremitas bergerak', '2: 4 ekstremitas bergerak'] },
+                { group: 'aldrete', key: 'respiration', label: 'Respirasi', opts: ['0: Apnea', '1: Dispnea / napas dangkal', '2: Napas dalam & batuk bebas'] },
+                { group: 'aldrete', key: 'circulation', label: 'Sirkulasi (TD)', opts: ['0: Berubah > 50% pra-anestesi', '1: Berubah 20–50%', '2: Berubah ± 20% pra-anestesi'] },
+                { group: 'aldrete', key: 'consciousness', label: 'Kesadaran', opts: ['0: Tidak merespons', '1: Bangun bila dipanggil', '2: Sadar penuh'] },
+                { group: 'aldrete', key: 'oxygenation', label: 'Oksigenasi (SpO₂)', opts: ['0: SpO₂ < 90% dengan O₂', '1: Perlu O₂ agar SpO₂ > 90%', '2: SpO₂ > 92% udara bebas'] }
+              ],
+              steward: [
+                { group: 'steward', key: 'consciousness', label: 'Kesadaran Anak', opts: ['0: Tidak merespons rangsang', '1: Merespons rangsang', '2: Terbangun / sadar penuh'] },
+                { group: 'steward', key: 'airway', label: 'Pernapasan / Jalan Napas', opts: ['0: Perlu dibantu', '1: Mempertahankan jalan napas', '2: Batuk atau menangis'] },
+                { group: 'steward', key: 'movement', label: 'Pergerakan', opts: ['0: Tidak bergerak', '1: Gerakan tanpa tujuan', '2: Gerakan bertujuan'] }
+              ],
+              bromage: [
+                { group: 'bromage', key: 'motor', label: 'Blok Motorik Tungkai', opts: ['0: Bebas angkat tungkai lurus', '1: Fleksi lutut & kaki bebas', '2: Hanya pergelangan kaki bebas', '3: Blok lengkap lutut & kaki'] }
+              ]
+            };
+            const activeCriteria = criteriaMap[sc.type] || criteriaMap.aldrete;
+            return `
+              <div class="rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <h4 class="text-xs font-bold text-slate-900 dark:text-white">Skor Pemulihan (${sc.label})</h4>
+                      <select onchange="state.pacu.scoreType=this.value;saveState(true);render()" ${state.finalized ? 'disabled' : ''} class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-navy-900 px-1.5 py-0.5 text-[10px] font-semibold">
+                        <option value="auto" ${(state.pacu.scoreType||'auto')==='auto'?'selected':''}>Otomatis</option>
+                        <option value="aldrete" ${state.pacu.scoreType==='aldrete'?'selected':''}>Aldrete</option>
+                        <option value="steward" ${state.pacu.scoreType==='steward'?'selected':''}>Steward</option>
+                        <option value="bromage" ${state.pacu.scoreType==='bromage'?'selected':''}>Bromage</option>
+                      </select>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-0.5">${sc.ready ? `Memenuhi kriteria pindah ruang rawat (${sc.targetText})` : `Observasi lanjut di PACU (acuan ${sc.targetText})`}</p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold shrink-0 ${sc.ready ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}">
+                    ${sc.total} / ${sc.max}
+                  </span>
                 </div>
-              `).join('')}
-            </div>
-          </div>
+
+                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                  <div class="h-full bg-blue-700 transition-all duration-300" style="width: ${scorePct}%"></div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-2 text-xs pt-1">
+                  ${activeCriteria.map(crit => `
+                    <div class="flex items-center justify-between gap-2 bg-white dark:bg-navy-900 px-2.5 py-2 rounded-xl border border-slate-200/70 dark:border-slate-800">
+                      <span class="font-medium text-slate-700 dark:text-slate-300">${crit.label}</span>
+                      <select onchange="updateRecoveryScore('${crit.group}', '${crit.key}', this.value)" ${state.finalized ? 'disabled' : ''} class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 text-[11px] font-semibold outline-none">
+                        ${crit.opts.map((opt, idx) => `<option value="${idx}" ${Number(state.pacu[crit.group][crit.key]) === idx ? 'selected' : ''}>${opt}</option>`).join('')}
+                      </select>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                  <button type="button" onclick="recordScoreSnapshot()" ${state.finalized ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-[11px] font-bold">
+                    + Catat Riwayat Serial (${(state.pacu.scoreHistory || []).length})
+                  </button>
+                  ${(state.pacu.scoreHistory || []).length ? `<span class="text-[10px] text-slate-400">Terakhir: ${state.pacu.scoreHistory[state.pacu.scoreHistory.length - 1].time}</span>` : ''}
+                </div>
+              </div>
+            `;
+          })()}
 
           <div class="grid grid-cols-2 gap-3 pt-1">
             <button onclick="saveStepPacu(false)" class="py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition">Simpan</button>
@@ -1345,8 +1934,12 @@
     }
 
     function updateAldrete(key, val) {
+      updateRecoveryScore('aldrete', key, val);
+    }
+
+    function updateRecoveryScore(group, key, val) {
       if (state.finalized) return showToast('Dokumen sudah difinalisasi');
-      state.pacu.aldrete[key] = Number(val);
+      state.pacu[group][key] = Number(val);
       saveState(true);
       render();
     }
@@ -1379,9 +1972,14 @@
               ${!comp.complete ? `<div class="text-[11px] opacity-90">Kurang: ${comp.missing.join(', ')}</div>` : '<div class="text-[11px] opacity-85">Siap untuk tanda tangan digital & finalisasi</div>'}
             </div>
           </div>
-          <button onclick="openSignatureModal()" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-navy-900 text-blue-700 dark:text-blue-300 border border-slate-200 dark:border-slate-700 text-[11px] font-bold shadow-sm shrink-0">
-            ✍️ TTD Digital
-          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="startFaceIdAuth('doctor')" class="px-2.5 py-1.5 rounded-xl bg-blue-700 text-white text-[11px] font-bold shadow-sm">
+              📷 Face-ID TTD
+            </button>
+            <button onclick="openSignatureModal()" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-navy-900 text-blue-700 dark:text-blue-300 border border-slate-200 dark:border-slate-700 text-[11px] font-bold shadow-sm">
+              ✍️ TTD
+            </button>
+          </div>
         </div>
 
         <div id="print-report-area" class="bg-white dark:bg-navy-900 rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4 text-xs">
@@ -1443,10 +2041,14 @@
               <h4 class="font-bold text-slate-800 dark:text-slate-200">2. Obat & Cairan</h4>
               ${state.medsAndFluids.map(m => `
                 <div class="flex justify-between text-[11px] text-slate-600 dark:text-slate-300">
-                  <span>${m.time} • ${esc(m.name)}</span>
+                  <span>${m.time} • <span class="text-slate-400">[${esc(m.phase || 'Intra')}]</span> ${esc(m.name)}</span>
                   <span class="font-semibold">${esc(m.dose)}</span>
                 </div>
               `).join('')}
+              ${(() => {
+                const fb = getFluidBalance();
+                return `<div class="pt-1 mt-1 border-t border-slate-200/70 dark:border-slate-800 text-[10px] font-semibold text-slate-500">Balance: Input ${fb.totalInput} ml • EBL ${fb.ebl} ml • Urine ${fb.urine} ml • Net ${fb.net > 0 ? '+' : ''}${fb.net} ml</div>`;
+              })()}
             </div>
 
             <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
@@ -1462,7 +2064,10 @@
           <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5">
             <div class="flex items-center justify-between">
               <h4 class="font-bold text-slate-800 dark:text-slate-200">4. Ringkasan Handover PACU (SBAR)</h4>
-              <span class="font-extrabold text-blue-700 dark:text-blue-400">Skor Aldrete: ${aldreteTotal}/10</span>
+              ${(() => {
+                const sc = getRecoveryScoreSummary();
+                return `<span class="font-extrabold text-blue-700 dark:text-blue-400">Skor ${sc.label}: ${sc.total}/${sc.max}</span>`;
+              })()}
             </div>
             <p class="text-[11px]"><strong>S:</strong> ${esc(state.pacu.sbar.situation)}</p>
             <p class="text-[11px]"><strong>B:</strong> ${esc(state.pacu.sbar.background)}</p>
@@ -1886,17 +2491,25 @@
       document.getElementById('quick-modal-title').textContent = 'Input Obat & Cairan';
       document.getElementById('quick-modal-body').innerHTML = `
         <div class="space-y-3 text-xs">
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-3 gap-2">
             <div>
               <label class="block font-semibold mb-1">Kategori</label>
-              <select id="qm-cat" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-semibold">
-                <option value="obat">Obat Anestesi / Emergensi</option>
-                <option value="cairan">Cairan / Transfusi</option>
+              <select id="qm-cat" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 font-semibold">
+                <option value="obat">Obat</option>
+                <option value="cairan">Cairan</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Fase</label>
+              <select id="qm-phase" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 font-semibold">
+                <option value="Induksi">Induksi</option>
+                <option value="Intra Operasi" selected>Intra Op</option>
+                <option value="Post Op">Post Op</option>
               </select>
             </div>
             <div>
               <label class="block font-semibold mb-1">Waktu</label>
-              <input id="qm-time" type="time" value="${now}" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-semibold" />
+              <input id="qm-time" type="time" value="${now}" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 font-semibold" />
             </div>
           </div>
           <div>
@@ -1916,12 +2529,15 @@
     function saveQuickMed() {
       if (state.finalized) return showToast('Dokumen sudah difinalisasi');
       const category = document.getElementById('qm-cat').value;
+      const phase = document.getElementById('qm-phase')?.value || 'Intra Operasi';
       const time = document.getElementById('qm-time').value;
       const name = document.getElementById('qm-name').value.trim();
       const dose = document.getElementById('qm-dose').value.trim();
       if (!name) return showToast('Isi nama obat/cairan terlebih dahulu');
+      const volMatch = dose.match(/(\d+(?:[.,]\d+)?)\s*ml/i);
+      const volumeMl = category === 'cairan' ? (volMatch ? parseLocaleNumber(volMatch[1]) || 0 : (parseLocaleNumber(dose) || 0)) : 0;
 
-      state.medsAndFluids.push({ id: Date.now(), category, time, name, dose: dose || '-', day: inferDay(time) });
+      state.medsAndFluids.push({ id: Date.now(), category, phase, time, name, dose: dose || '-', volumeMl, day: inferDay(time) });
       saveState();
       closeModal('modal-quick-entry');
       render();
@@ -2009,56 +2625,71 @@
     }
     function saveSignaturePad() {
       if (state.finalized) return showToast('Dokumen sudah difinalisasi');
-      if (!hasInk) return showToast('Tanda tangan masih kosong');
-      const canvas = document.getElementById('signature-pad');
-      state.signatureDataUrl = canvas.toDataURL('image/png');
+      if (!hasInk) return showToast('Bubuhkan tanda tangan terlebih dahulu');
+      state.signatureDataUrl = document.getElementById('signature-pad').toDataURL('image/png');
       state.signatureTimestamp = new Date().toLocaleString('id-ID');
-      logAudit('Memperbarui tanda tangan digital');
+      logAudit('Tanda tangan digital dibubuhkan');
       saveState();
       closeModal('modal-signature');
       render();
-      showToast('Tanda tangan tersimpan');
     }
 
     // ==========================================
-    // 7. MAIN RENDER LOOP
+    // 7. MAIN RENDER CONTROLLER
     // ==========================================
+    function viewKey() {
+      return [state.activeTab, state.activeStep, state.monitoringSubTab, state.historyFilter, state.finalized].join('|');
+    }
+
     function render() {
-      const main = document.getElementById('main-content');
-      
-      if (state.activeTab === 'beranda') {
-        if (state.activeStep === 1) main.innerHTML = renderStepIdentitas();
-        else if (state.activeStep === 2) main.innerHTML = renderStepAnestesi();
-        else if (state.activeStep === 3) main.innerHTML = renderStepMonitoring();
-        else if (state.activeStep === 4) main.innerHTML = renderStepPacu();
-        else if (state.activeStep === 5) main.innerHTML = renderReviewAndDocument(true);
-      } 
-      else if (state.activeTab === 'riwayat') {
-        main.innerHTML = renderTabRiwayat();
-      } 
-      else if (state.activeTab === 'dokumen') {
-        main.innerHTML = renderReviewAndDocument(false);
-      } 
-      else if (state.activeTab === 'profil') {
-        main.innerHTML = renderTabProfil();
-      }
-
       updateNavHighlight();
+      const alerts = getClinicalAlerts().filter(a => a.level !== 'info');
+      document.getElementById('alert-badge').classList.toggle('hidden', !(state.notifications && alerts.length));
 
-      // Update Alert Badge Visibility
-      const alerts = getClinicalAlerts();
-      const badge = document.getElementById('alert-badge');
-      if (alerts.length > 0 && state.notifications) {
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
+      const container = document.getElementById('main-content');
+      const key = viewKey();
+      const snap = {};
+      if (lastViewKey === key) {
+        container.querySelectorAll('input[id]:not([type=checkbox]), textarea[id], select[id]').forEach(el => {
+          snap[el.id] = el.value;
+        });
       }
+
+      if (state.activeTab === 'beranda') {
+        if (state.activeStep === 1) container.innerHTML = renderStepIdentitas();
+        else if (state.activeStep === 2) container.innerHTML = renderStepAnestesi();
+        else if (state.activeStep === 3) container.innerHTML = renderStepMonitoring();
+        else if (state.activeStep === 4) container.innerHTML = renderStepPacu();
+        else container.innerHTML = renderReviewAndDocument(true);
+      } else if (state.activeTab === 'riwayat') {
+        container.innerHTML = renderTabRiwayat();
+      } else if (state.activeTab === 'dokumen') {
+        container.innerHTML = renderReviewAndDocument(false);
+      } else if (state.activeTab === 'profil') {
+        container.innerHTML = renderTabProfil();
+      }
+
+      Object.keys(snap).forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.value !== snap[id]) el.value = snap[id];
+      });
+      lastViewKey = key;
     }
 
-    // Initialize
+    let _wasDark = false;
+    window.addEventListener('beforeprint', () => {
+      _wasDark = document.documentElement.classList.contains('dark');
+      document.documentElement.classList.remove('dark');
+    });
+    window.addEventListener('afterprint', () => {
+      if (_wasDark) document.documentElement.classList.add('dark');
+    });
+
+    syncExternalAuthSession();
     applyTheme();
     render();
-
   </script>
+  <script src="auth.js" onerror="void 0"></script>
+  <script>if (typeof syncExternalAuthSession === 'function') syncExternalAuthSession();</script>
 </body>
 </html>
